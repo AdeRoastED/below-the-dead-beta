@@ -1,4 +1,0 @@
-// Top-level build file. Android Gradle Plugin 8.11.x supports compileSdk 36 and needs Gradle 8.13+ (the workflow uses 8.14.3) and JDK 17.
-plugins {
-    id 'com.android.application' version '8.11.1' apply false
-}
