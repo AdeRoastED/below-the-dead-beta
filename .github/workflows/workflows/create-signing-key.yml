@@ -1,0 +1,56 @@
+name: Create signing key (run ONCE)
+
+# Creates the dedicated Below the Dead upload key and the 4 secret values for it.
+# It is only for this game; Noise Smuggler's key is never touched.
+# After it runs: download the "btd-signing-key" file from the run page, follow README_ANDROID.md step 3,
+# keep a safe offline copy of btd-upload.jks, then delete the artifact.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  make-key:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Create the key
+        run: |
+          PASS="$(openssl rand -hex 16)"
+          echo "::add-mask::$PASS"
+          keytool -genkeypair -keystore btd-upload.jks -storetype PKCS12 \
+            -alias btd-upload -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$PASS" -keypass "$PASS" \
+            -dname "CN=Adeba Studio, OU=Below the Dead, O=Adeba Studio"
+          B64="$(base64 -w0 btd-upload.jks)"
+          echo "::add-mask::$B64"
+          {
+            echo "Below the Dead - signing secrets (keep private, never commit, never share)"
+            echo
+            echo "Create these 4 repository secrets (Settings > Secrets and variables > Actions > New repository secret):"
+            echo
+            echo "BTD_KEYSTORE_PASSWORD = $PASS"
+            echo "BTD_KEY_ALIAS         = btd-upload"
+            echo "BTD_KEY_PASSWORD      = $PASS"
+            echo
+            echo "BTD_KEYSTORE_BASE64   = (the long line below)"
+            echo "$B64"
+          } > btd-signing-secrets.txt
+          keytool -list -keystore btd-upload.jks -storepass "$PASS" | head -6
+
+      - name: Upload (kept 1 day only)
+        uses: actions/upload-artifact@v4
+        with:
+          name: btd-signing-key
+          path: |
+            btd-upload.jks
+            btd-signing-secrets.txt
+          retention-days: 1
+          if-no-files-found: error
