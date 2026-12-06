@@ -579,7 +579,7 @@ body:has(#foodBox:not(.hidden)) #banner{visibility:hidden}
 
 <script>
 'use strict';
-const VERSION = 'v69.3'; // bump together with sw.js
+const VERSION = 'v69.4'; // bump together with sw.js
 /* BUILDS (v69): ONE source for every build. tools/build_dist.py writes BUILD = 'qa' or 'player' and, for the player build,
    physically deletes every block between the QA markers (JS: /*<QA>*\/ … /*<\/QA>*\/, HTML: ).
    'dev' (this source file) behaves like QA but keeps the normal player save, so a dev copy can open existing saves. */
@@ -1221,10 +1221,12 @@ function startRun(heroId, mode = 'campaign', levelIdx) { // v40: wait (max 10 s)
   const li0 = mode === 'bonus' ? (bonusDef(pendingBonus) || {}).lvl : mode === 'campaign' ? levelIdx : -1; if (typeof sprTrim === 'function') sprTrim(li0, heroId); for (const k in SPR) { const S = SPR[k]; if (S) { S.white = null; S.tint = null; } } // v61: hit-flash copies are rebuilt when needed, so old ones never pile up in phone memory
   const need = typeof runNeeds === 'function' && !Cfg.vecArt ? runNeeds(heroId, li0).concat(['martdoor', 'gary']).filter(k => SPR[k] && !SPR[k].img && sprSt[k] !== 'fail') : []; // v64: Gary's shop door and Gary are ready before the stage starts
   const bossLater = () => { if (!Cfg.vecArt) setTimeout(() => bossSheets(li0).forEach(k => sprLoad(k)), 1500); };
-  if (!need.length) { bossLater(); return launch(); }
-  const w = $('sprWait'); w.classList.remove('hidden'); sprBackground(); let done = false;
-  const go = () => { if (done) return; done = true; w.classList.add('hidden'); launch(); bossLater(); };
-  Promise.all(need.map(k => sprLoad(k))).then(go, go); setTimeout(go, 10000);
+  const chL = LEVELS[li0] && LEVELS[li0].ch && !Cfg.vecArt ? LEVELS[li0].ch : null, gk = chL ? [chL, chL + '_wall'].filter(k => !chImg(k)) : []; // v69.4
+  if (!need.length && !gk.length) { bossLater(); return launch(); }
+  const w = $('sprWait'); waitBar(0); w.classList.remove('hidden'); sprBackground(); let done = false;
+  const go = () => { if (done) return; done = true; w.classList.add('hidden'); waitBar(null); launch(); bossLater(); };
+  const ps = need.map(k => sprLoad(k)).concat(gk.map(chLoad)); let got = 0; ps.forEach(q => q.then(() => { got++; if (!done) waitBar(got / ps.length); }, () => { }));
+  Promise.all(ps).then(go, go); setTimeout(go, 10000);
 }
 function startRunNow(heroId, mode = 'campaign', levelIdx) {
   G.uiMenu = false;
@@ -3184,6 +3186,7 @@ function drawBuilding(b) { if (G.L.ch && chWall(b)) return; const T = G.L.TOP; c
 /* v49: chapters 5-8 have their own floor and back wall (sprites/ground/) */
 const CHIMG = {};
 function chImg(k) { let im = CHIMG[k]; if (!im) { im = CHIMG[k] = new Image(); im.src = 'sprites/ground/' + k + '.webp'; } return im.complete && im.naturalWidth ? im : null; }
+function chLoad(k) { chImg(k); const im = CHIMG[k]; return im.complete ? Promise.resolve() : new Promise(r => { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); }); } // v69.4: a level waits for its ground/wall art, so the old floor never shows for a moment
 let chPat = null, chPatK = '';
 /* v54: soft round sprites drawn once and reused (gradients made every frame were slow in chapters 5-8) */
 const softSpr = {}; function softDot(c0) { let cv = softSpr[c0]; if (cv) return cv; cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, c0); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return softSpr[c0] = cv; }
@@ -4335,7 +4338,13 @@ function baseIntro(again) { // v52: again = replayed from the ? button (upstairs
     $('coachNext').onclick = e => { e.stopPropagation(); SFX.click(); i++; show(); }; $('coachSkip').onclick = e => { e.stopPropagation(); SFX.click(); end(); }; };
   show();
 }
-function openBase() {
+function waitBar(f) { const i = $('sprWait') && $('sprWait').querySelector('i'); if (!i) return; if (f == null) { i.style.animation = ''; i.style.background = ''; return; } // v69.4: the loading bar fills with real progress
+  const p = Math.round(Math.max(0.04, Math.min(1, f)) * 100); i.style.animation = 'none'; i.style.background = 'linear-gradient(90deg,#ff0033 0 ' + p + '%,#3a0a12 ' + p + '%)'; }
+let baseLoading = false;
+function openBase(force) {
+  if (force !== true && !HA.ready()) { // v69.4: stay on the current screen with the loading bar until the Hideout art is ready, then open it (max 8 s)
+    if (baseLoading) return; baseLoading = true; HA.load(); const w = $('sprWait'); waitBar(HA.p || 0); w.classList.remove('hidden'); const t0 = Date.now();
+    const chk = () => { waitBar(HA.p || 0); if (HA.ready() || Date.now() - t0 > 8000) { baseLoading = false; w.classList.add('hidden'); waitBar(null); openBase(true); } else setTimeout(chk, 80); }; chk(); return; }
   G.tourOn = false;
   if (Save.baseIntro) setTimeout(winTip, 1600); else setTimeout(baseIntro, 900);
   A.init(); G.baseDown = false; G.slide = 0; $('downBtn').textContent = '⬇ BASEMENT'; G.state = 'base'; G.mode = 'base'; player = null; Music.boss = false; Music.stop(); Music.play('base'); Amb.stop(); Amb.start();
@@ -4367,7 +4376,7 @@ function closeRoom() { if ($('coach').dataset.rh) { $('coach').classList.add('hi
 /* v41: Armory bubble - exact kills to the next weapon level (1 XP per kill in levels, Training 4 per kill / 12 per dummy) */
 function wNextTxt(k) { const I = wInfo(k); if (I.lv >= WMAX) return LT('arm.max', '⭐ Max level (' + WMAX + ')', { MAX: WMAX }); const left = Math.max(0, I.next - I.xp); return LT(left === 1 ? 'arm.next1' : 'arm.next', `Lv ${I.lv} → ${I.lv + 1}: kill ${left.toLocaleString()} more zombie${left === 1 ? '' : 's'} · Training is faster`, { N: I.lv, N2: I.lv + 1, LEFT: left.toLocaleString() }); }
 function armBubble(c, txt) { document.querySelectorAll('.abub').forEach(b => b.remove()); const b = document.createElement('div'); b.className = 'abub'; b.textContent = txt; document.body.appendChild(b); const R = c.getBoundingClientRect(), W = b.offsetWidth; b.style.left = Math.max(6, Math.min(innerWidth - W - 6, R.left + R.width / 2 - W / 2)) + 'px'; b.style.top = Math.max(4, R.top - b.offsetHeight - 6) + 'px'; setTimeout(() => b.remove(), 2600); }
-function openRoom(id) { $('winTip').classList.add('hidden');
+function openRoom(id) { if (baseLoading) { setTimeout(() => openRoom(id), 120); return; } $('winTip').classList.add('hidden');
   roomOpen = id; SFX.click(); $('baseHint').classList.add('hidden');
   const P = $('roomPanel'), T = $('roomTitle'), B = $('roomBody'); P.classList.remove('hidden'); P.classList.toggle('left', ['range', 'toilet', 'dig2'].includes(id)); B.innerHTML = ''; $('roomClose').style.display = '';
   const row = (html, cls = '') => { const d = document.createElement('div'); d.className = 'shopRow ' + cls; d.innerHTML = html; B.appendChild(d); return d; };
@@ -4462,8 +4471,10 @@ function rainWindow(x, y, w, h) {
 const HA = (() => {
   const M = {"up":{"f":[[0,0,369,274,184,274],[371,0,396,292,198,292],[769,0,233,160,116,160],[1004,0,239,122,119,122],[1245,0,132,188,66,188],[1379,0,169,180,84,180],[1550,0,211,193,105,193],[1763,0,216,196,108,196],[0,294,205,148,102,148],[207,294,484,188,242,188],[693,294,103,229,51,229],[798,294,148,222,74,222],[948,294,404,116,202,116],[1354,294,184,141,92,141],[1540,294,161,153,80,153],[0,525,600,114,300,114],[602,525,169,57,84,57],[773,525,564,65,282,65],[1339,525,106,112,53,112],[1447,525,428,190,214,190],[1877,525,139,133,69,133],[0,717,159,178,79,178],[161,717,338,128,169,128],[501,717,161,109,80,109],[664,717,215,88,107,88],[881,717,234,143,117,143],[1117,717,182,330,91,330],[1301,717,184,170,92,170],[1487,717,208,320,104,320],[1697,717,193,156,96,156],[1892,717,106,114,53,114],[0,1049,109,160,54,160],[111,1049,58,134,29,134],[171,1049,195,172,97,172]],"s":{"armory.peg":0,"armory.bench":1,"armory.crate":2,"armory.mat":3,"armory.lamp":4,"armory.cal":5,"lounge.win":6,"lounge.tv":7,"lounge.paper":8,"lounge.sofa":9,"lounge.flamp":10,"lounge.fridge":11,"lounge.rug":12,"lounge.books":13,"lounge.plant":14,"range.sand":15,"range.sand1":16,"range.rail":17,"range.clip":18,"range.chalk":19,"range.sticky":20,"range.lamp":21,"range.ammo":22,"range.ammo2":23,"range.shells":24,"toilet.win":25,"toilet.cist":26,"toilet.mirror":27,"toilet.loo":28,"toilet.sink":29,"toilet.tp":30,"toilet.bin":31,"toilet.bulb":32,"toilet.paper":33},"h":{"lounge.win":[0.1619,0.1343,0.6789,0.7114],"lounge.tv":[0.0916,0.2893,0.6361,0.5562],"toilet.win":[0.12,0.1885,0.7553,0.6038]}},"down":{"f":[[0,0,245,326,122,326],[247,0,165,108,82,108],[414,0,175,219,87,219],[591,0,130,274,65,274],[723,0,199,90,99,90],[924,0,103,144,51,144],[1029,0,270,208,135,208],[1301,0,111,190,55,190],[1414,0,107,190,53,190],[1523,0,238,183,119,183],[1763,0,97,529,48,529],[0,531,673,77,336,77],[675,531,160,184,80,184],[837,531,94,226,47,226],[933,531,206,289,103,289],[1141,531,111,318,55,318],[1254,531,395,216,197,216],[1651,531,285,136,142,136],[0,851,202,206,101,206],[204,851,127,322,63,322],[333,851,132,525,66,525],[467,851,211,184,105,184],[680,851,201,183,100,183],[883,851,141,150,70,150],[1026,851,144,150,72,150],[1172,851,195,125,97,125],[1369,851,105,112,52,112],[1476,851,152,126,76,126],[1630,851,133,353,66,353],[1765,851,131,353,65,353],[0,1378,155,203,77,203],[157,1378,342,209,171,209],[501,1378,178,92,89,92],[681,1378,173,336,86,336],[856,1378,355,150,177,150],[1213,1378,109,173,54,173],[1324,1378,185,170,92,170],[1511,1378,136,162,68,162]],"s":{"kitchen.shelf":0,"kitchen.hood":1,"kitchen.stove":2,"kitchen.fridge":3,"kitchen.win":4,"kitchen.lamp":5,"kitchen.table":6,"kitchen.chairG":7,"kitchen.chairR":8,"kitchen.rack":9,"dig1.post":10,"dig1.beam":11,"dig1.brace":12,"dig1.lantern":13,"dig1.pick":14,"dig1.shovel":15,"dig1.barrow":16,"dig1.rocks":17,"dig2.pipe":18,"dig2.lantern":19,"dig2.ladder":20,"dig2.crateC":21,"dig2.crate":22,"dig2.bucketG":23,"dig2.bucketR":24,"dig2.rubble":25,"dig2.b1":26,"dig2.b2":27,"lab.tank1":28,"lab.tank2":29,"lab.pc":30,"lab.desk":31,"lab.sign":32,"lab.cab":33,"lab.pipe":34,"lab.barrel":35,"lab.covered":36,"lab.web":37},"h":{"lab.tank1":[0.1653,0.2449,0.6736,0.4977],"lab.tank2":[0.1597,0.2465,0.6765,0.5008],"lab.pc":[0.242,0.0705,0.5374,0.2954]}},"wall":{"armory":[482,560,0.686],"lounge":[482,560,0.717],"range":[482,560,0.71],"toilet":[482,560,0.714],"kitchen":[482,560,0.717],"dig":[482,560,0.706],"lab":[482,560,0.706]},"deco":{"f":[[0,0,551,116,275,116],[553,0,158,181,79,181],[713,0,117,103,58,103],[832,0,117,103,58,103],[951,0,117,103,58,103],[1070,0,106,111,53,111],[1178,0,106,109,53,109],[1286,0,139,157,69,157],[1427,0,215,196,107,196],[1644,0,94,118,47,118],[1740,0,78,130,39,130],[1820,0,190,149,95,149],[0,198,138,133,69,133],[140,198,793,136,396,136],[935,198,155,127,77,127],[1092,198,85,88,42,88],[1179,198,129,154,64,154],[1310,198,122,63,61,63],[1434,198,185,122,92,122],[1621,198,40,205,20,205],[1663,198,207,125,103,125],[0,405,196,125,98,125],[198,405,164,152,82,152],[364,405,453,79,226,79],[819,405,72,490,36,490],[893,405,78,491,39,491],[973,405,68,491,34,491],[1043,405,454,68,227,68],[1499,405,232,420,116,420],[1733,405,232,420,116,420],[0,898,233,420,116,420],[235,898,93,111,46,111],[330,898,98,114,49,114],[430,898,101,105,50,105],[533,898,79,116,39,116],[614,898,104,113,52,113],[720,898,102,112,51,112],[824,898,82,109,41,109],[908,898,89,109,44,109],[999,898,88,108,44,108],[1089,898,95,115,47,115]],"s":{"x.bag":0,"x.teddy":1,"x.mugW":2,"x.mugB":3,"x.mugR":4,"x.photo0":5,"x.photo1":6,"x.popcorn":7,"x.blanket":8,"x.candle":9,"x.cactus":10,"x.books":11,"x.beacon":12,"x.bench":13,"x.ear":14,"x.duck":15,"x.brush":16,"x.soap":17,"x.mags":18,"x.saus":19,"x.stew":20,"x.plate":21,"x.bulbB":22,"x.beamS":23,"x.pillarC":24,"x.pillarB":25,"x.post":26,"x.beamW":27,"x.tgt0":28,"x.tgt1":29,"x.tgt2":30,"x.i_armory":31,"x.i_lounge":32,"x.i_range":33,"x.i_toilet":34,"x.i_dig1":35,"x.i_kitchen":36,"x.i_dig2":37,"x.i_down":38,"x.i_up":39,"x.i_def":40},"h":{}}}, I = {}; let st = 0;
   const H = { ok: false };
-  H.load = () => { if (st || !M) return; st = 1; const need = ['up', 'down', 'deco'].concat(Object.keys(M.wall).map(k => 'w_' + k)); let n = need.length;
-    need.forEach(k => { const im = new Image(); im.onload = () => { if (--n === 0) st = 2; }; im.onerror = () => { st = 3; }; im.src = 'sprites/hide/' + k + '.webp?v=1'; I[k] = im; }); };
+  H.load = () => { if (st || !M) return; st = 1; const need = ['up', 'down', 'deco'].concat(Object.keys(M.wall).map(k => 'w_' + k)); let n = need.length; H.p = 0;
+    need.forEach(k => { const im = new Image(); im.onload = () => { --n; H.p = 1 - n / need.length; if (n === 0) st = 2; }; im.onerror = () => { st = 3; }; im.src = 'sprites/hide/' + k + '.webp?v=1'; I[k] = im; }); };
+  H.wait = () => st === 1 && !Cfg.vecArt;
+  H.ready = () => Cfg.vecArt || !M || st >= 2;   // v69.4: art loaded (or failed, or Classic art chosen)   // v69.4: new art still loading -> show a dark room, never the classic look for a moment
   H.on = () => { H.load(); H.ok = st === 2 && !Cfg.vecArt; if (H.ok) H.btnIcons(); H.K = Math.min(1, (VW - 28) / 772); return H.ok; };   // K: one scale for furniture and people, so narrow screens show the same room, smaller
   const fr = n => { const p = n.startsWith('x.') ? 'deco' : /^(kitchen|dig|lab)/.test(n) ? 'down' : 'up', i = M[p].s[n]; return i === undefined ? null : [I[p], M[p].f[i], M[p].h[n]]; };
   const SC = new Map();   // each sprite is scaled once to the size it is shown at, then copied 1:1 every frame
@@ -4531,9 +4542,10 @@ const HA = (() => {
     else if (r.id === 'toilet') { H.f('toilet.bin', x + w - 14 * H.K, FLOOR_Y + 46, null, 32); H.c('toilet.tp', x + w * 0.32 + 34 * H.K, FLOOR_Y + 24 - 44 * H.K, 19); } };
   return H;
 })();
+setTimeout(() => { try { HA.load(); } catch (e) { } }, 2500);   // v69.4: fetch the Hideout art in the background soon after start, so the Hideout opens with it ready
 
 function renderBase() {
-  HA.on();
+  if (!HA.on() && HA.wait()) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#050304'; ctx.fillRect(0, 0, canvas.width, canvas.height); return; }
   G.time++; if (G.bolt > 0) G.bolt--; if (G.thunderT > 0 && --G.thunderT === 0) SFX.thunder(); if (--G.nextBolt <= 0) { G.nextBolt = randi(900, 2000); G.bolt = 26; G.thunderT = randi(30, 70); }
   if (flushT > 0) flushT--; if (washT > 0) washT--;
   ctx.setTransform(DPR * SCALE, 0, 0, DPR * SCALE, 0, DPR * SCALE * (G.baseOff || 0));
@@ -4764,7 +4776,7 @@ function leoRoom() { const rs = ['lounge', 'armory', 'range', 'toilet', 'dig2'].
 function drawLeo(r, x, w, t) { if (!Save.leo || !HEROES.leo || r.id !== leoRoom()) return; const P = { lounge: [0.86, 100, -1], armory: [0.3, 104, 1], range: [0.82, 104, -1], toilet: [0.3, 100, 1], dig2: [0.28, 92, 1], kitchen: [0.25, 60, 1] }[r.id]; if (HA.ok && P) { if (r.id === 'kitchen') { P[0] = 0.86; P[1] = 104; P[2] = -1; } if (r.id === 'dig2') { P[0] = 0.42; P[1] = 104; } } if (P) drawResident('leo', x + w * P[0], FLOOR_Y + P[1], P[2], ['Anyone seen my pick?', 'This room needs more volume.', 'Just passing through.', 'Rock never dies. Unlike us.'], t, 4, 1.25); }
 function residents() { return HERO_ORDER.filter(h => h !== G.hero && h !== Save.companion); }
 function renderBasement() {
-  HA.on(); { const wt = $('winTip'); if (wt && !wt.classList.contains('hidden')) wt.classList.add('hidden'); }
+  if (!HA.on() && HA.wait()) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#050304'; ctx.fillRect(0, 0, canvas.width, canvas.height); return; } { const wt = $('winTip'); if (wt && !wt.classList.contains('hidden')) wt.classList.add('hidden'); }
   G.time++; if (G.cookT > 0) G.cookT--;
   ctx.setTransform(DPR * SCALE, 0, 0, DPR * SCALE, 0, DPR * SCALE * (G.baseOff || 0)); ctx.fillStyle = '#050304'; ctx.fillRect(0, 0, VW, VIEW_H);
   const rooms = baseRooms(), t = G.time;
@@ -5952,7 +5964,7 @@ function aimBuyBox() { const wasPlay = G.state === 'play'; if (wasPlay) { G.stat
 function toggleAuto() { if (!hasAim()) { SFX.click(); aimBuyBox(); return; } Cfg.autoAim = !Cfg.autoAim; if (Cfg.autoAim && !G.aimActive && player) useAimCharge(false); saveCfg(); refreshAutoBtn(); SFX.click(); }
 /* v44: when the main menu shows, hide every in-game layer (some used to stay on screen) */
 function hideGameUI() {
-  { const m = $('mart'); if (m) m.classList.add('hidden'); } ['hud', 'touch', 'hint', 'tut', 'talk', 'bossHud', 'sprWait', 'foodBox', 'coach', 'photoBar', 'winTip', 'comic'].forEach(id => { const e = $(id); if (e) e.classList.add('hidden'); }); $('combo').classList.remove('show'); $('banner').classList.remove('show'); document.documentElement.classList.remove('photo'); G.talkQ = null; G.story = null; resetInput(); }
+  { const m = $('mart'); if (m) m.classList.add('hidden'); } ['hud', 'touch', 'hint', 'tut', 'talk', 'bossHud', 'sprWait', 'foodBox', 'coach', 'photoBar', 'winTip', 'comic', 'newZ', 'codeBox', 'layEd', 'storyBox', 'artView', 'clipDone', 'tutDim'].forEach(id => { const e = $(id); if (e) e.classList.add('hidden'); }); if (typeof roomOpen !== 'undefined' && roomOpen && !labRet) try { closeRoom(); } catch (e) { } $('combo').classList.remove('show'); $('banner').classList.remove('show'); document.documentElement.classList.remove('photo'); G.talkQ = null; G.story = null; resetInput(); }
 function goMenu() { labRet = null; hideGameUI(); $('winTip').classList.add('hidden'); document.documentElement.classList.remove('photo'); $('photoBar').classList.add('hidden'); if (Movie) { Movie = null; $('movieScreen').classList.add('hidden'); } Music.boss = false; Music.stop(); Amb.stop(); if (A.ctx) Music.play('menu'); G.state = 'menu'; player = null; $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); $('hint').classList.add('hidden'); $('combo').classList.remove('show'); refreshMenu(); showOnly('startScreen');  setTimeout(checkDaily, 400); setTimeout(() => { if ($('foodBox').classList.contains('hidden') && $('dailyScreen') && $('dailyScreen').classList.contains('hidden')) whatsNew(); }, 1200); setTimeout(() => { if (G.state === 'menu') installNudge(); }, 2500); }
 function pauseGame() { if (G.state !== 'play') return; G.state = 'paused'; { const pc = $('pauseCrowd'); if (pc) pc.classList.toggle('hidden', !Cfg.test); } $('pauseQuip').textContent = pick(PAUSE_TIPS); Music.stop(); Amb.stop(); $('pauseSub').textContent = G.L.name + (Cfg.test || UNLOCK_ALL ? ' · ' + Math.round(G.fps || 0) + ' FPS' : ''); $('pauseAuto').classList.toggle('hidden', !hasAim()); $('pauseAim').textContent = 'AIM LINE: ' + (Cfg.aimLine ? 'ON' : 'OFF'); slowTxt(); refreshAutoBtn(); showOnly('pauseScreen'); resetInput(); }
 function resumeGame() { if (G.state !== 'paused') return; document.documentElement.classList.remove('photo'); $('photoBar').classList.add('hidden'); showOnly(null); G.state = 'play'; Music.play(trackFor()); Amb.start(); last = performance.now(); }
