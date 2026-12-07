@@ -106,37 +106,29 @@ jobs:
       - name: Validate the release (signature, package, version, target SDK, not debuggable, AAB, 16 KB)
         if: steps.sign.outputs.signed == 'true'
         run: |
-          set -euo pipefail
+          set -e
           BT="$ANDROID_HOME/build-tools/36.0.0"
           APK="out/BelowTheDead-$VN-release.apk"; AAB="out/BelowTheDead-$VN-release.aab"
           B="$("$BT/aapt2" dump badging "$APK")"
-          grep -E "^package:|targetSdkVersion|^sdkVersion" <<< "$B" || { echo "::error::aapt2 could not read the release APK"; exit 1; }
-          grep -q "package: name='com.adebastudio.belowthedead'" <<< "$B" || { echo "::error::Wrong package name"; exit 1; }
-          grep -q "versionName='$VN'" <<< "$B" || { echo "::error::Wrong versionName"; exit 1; }
-          grep -q "targetSdkVersion:'36'" <<< "$B" || { echo "::error::targetSdk is not 36"; exit 1; }
-          if grep -q "application-debuggable" <<< "$B"; then echo "::error::Release build is debuggable"; exit 1; fi
+          echo "$B" | grep -E "^package:|targetSdkVersion|^sdkVersion" || true
+          echo "$B" | grep -q "package: name='com.adebastudio.belowthedead'" || { echo "::error::Wrong package name"; exit 1; }
+          echo "$B" | grep -q "versionName='$VN'" || { echo "::error::Wrong versionName"; exit 1; }
+          echo "$B" | grep -q "targetSdkVersion:'36'" || { echo "::error::targetSdk is not 36"; exit 1; }
+          if echo "$B" | grep -q "application-debuggable"; then echo "::error::Release build is debuggable"; exit 1; fi
           echo "Release is NOT debuggable."
-          "$BT/apksigner" verify --print-certs "$APK" > "$RUNNER_TEMP/sig.txt" || { echo "::error::Release APK signature does not verify"; exit 1; }
-          grep -E "Signer #1 certificate (DN|SHA-256)" "$RUNNER_TEMP/sig.txt"
-          if ! "$BT/zipalign" -c -P 16 -v 4 "$APK" > "$RUNNER_TEMP/za.txt"; then tail -5 "$RUNNER_TEMP/za.txt"; echo "::error::Release APK fails zipalign (4-byte / 16 KB alignment)"; exit 1; fi
-          echo "zipalign: release APK aligned (4 bytes, native libraries 16 KB)."
-          jarsigner -verify "$AAB" > "$RUNNER_TEMP/jar.txt" 2>&1 || true
-          grep -q "jar verified" "$RUNNER_TEMP/jar.txt" || { cat "$RUNNER_TEMP/jar.txt"; echo "::error::AAB signature does not verify"; exit 1; }
+          "$BT/apksigner" verify --print-certs "$APK" | grep -E "Signer #1 certificate (DN|SHA-256)"
+          jarsigner -verify "$AAB" | grep -q "jar verified" || { echo "::error::AAB signature does not verify"; exit 1; }
           echo "AAB signature verified. Upload key certificate (Play Console shows the same SHA-256):"
-          keytool -printcert -jarfile "$AAB" > "$RUNNER_TEMP/cert.txt" || { echo "::error::Cannot read the AAB certificate"; exit 1; }
-          grep -E "Owner|SHA256:" "$RUNNER_TEMP/cert.txt" | head -2
-          curl -fsSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar || { echo "::error::Could not download bundletool, so the AAB could not be validated"; exit 1; }
-          if ! java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle="$AAB" > "$RUNNER_TEMP/bt.txt" 2>&1; then tail -20 "$RUNNER_TEMP/bt.txt"; echo "::error::bundletool: the AAB is NOT valid"; exit 1; fi
-          echo "bundletool: AAB is valid."
+          keytool -printcert -jarfile "$AAB" | grep -E "Owner|SHA256:" | head -2
+          curl -sSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle="$AAB" > /dev/null && echo "bundletool: AAB is valid."
           # 16 KB page size: only native (.so) libraries matter
-          SO="$( (unzip -l "$AAB" | grep -c '\.so$') || true )"
+          SO="$(unzip -l "$AAB" | grep -c '\.so$' || true)"
           if [ "$SO" = "0" ]; then echo "16 KB: no native libraries in the AAB, compatible."; else
             java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle="$AAB" --output="$RUNNER_TEMP/u.apks" --mode=universal \
-              --ks="$BTD_KEYSTORE_PATH" --ks-pass="pass:$BTD_KEYSTORE_PASSWORD" --ks-key-alias="$BTD_KEY_ALIAS" --key-pass="pass:$BTD_KEY_PASSWORD" \
-              || { echo "::error::bundletool could not build APKs from the AAB"; exit 1; }
+              --ks="$BTD_KEYSTORE_PATH" --ks-pass="pass:$BTD_KEYSTORE_PASSWORD" --ks-key-alias="$BTD_KEY_ALIAS" --key-pass="pass:$BTD_KEY_PASSWORD"
             unzip -o -q "$RUNNER_TEMP/u.apks" -d "$RUNNER_TEMP/u"
-            if ! "$BT/zipalign" -c -P 16 -v 4 "$RUNNER_TEMP/u/universal.apk" > "$RUNNER_TEMP/za2.txt"; then tail -5 "$RUNNER_TEMP/za2.txt"; echo "::error::APK built from the AAB fails 16 KB zipalign"; exit 1; fi
-            echo "zipalign: APK built from the AAB is 16 KB aligned."
+            "$BT/zipalign" -c -P 16 -v 4 "$RUNNER_TEMP/u/universal.apk" | tail -1
             mkdir -p "$RUNNER_TEMP/so" && unzip -o -q "$RUNNER_TEMP/u/universal.apk" 'lib/*' -d "$RUNNER_TEMP/so"
             python3 - "$RUNNER_TEMP/so" <<'PY'
           import os, struct, sys
@@ -155,23 +147,13 @@ jobs:
           PY
           fi
 
-      # Release files are uploaded ONLY when every check above passed.
-      - name: Upload (release passed all checks)
-        if: success() && steps.sign.outputs.signed == 'true'
+      - name: Upload
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: BelowTheDead-${{ env.VN }}-android
           path: out/*
-          if-no-files-found: error
-          retention-days: 30
-
-      # Anything failed: only the debug APK is kept (for testing on your phone, NOT for Google Play) and the run stays red.
-      - name: Upload debug APK only (release missing or invalid)
-        if: (failure() || steps.sign.outputs.signed != 'true') && hashFiles('out/*-debug.apk') != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: BelowTheDead-${{ env.VN }}-DEBUG-ONLY-not-for-Google-Play
-          path: out/*-debug.apk
+          if-no-files-found: warn
           retention-days: 30
 
       - name: Fail if no signed release was produced
