@@ -1,8 +1,9 @@
 name: Build Below the Dead (Android)
 
 # Runs when you push, or press "Run workflow" in the Actions tab.
-# Always builds a debug APK (installable straight away, no keys needed).
-# If the 4 signing secrets exist it also builds the signed release APK and the signed AAB for Google Play.
+# Builds: debug APK (for your own phone), signed release APK and signed release AAB (for Google Play).
+# The run FAILS (red) if the signing key is missing or wrong, or if any release check fails.
+# The debug APK is still uploaded in that case, so you can keep testing.
 on:
   workflow_dispatch:
   push:
@@ -18,7 +19,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     env:
       BTD_KEYSTORE_B64: ${{ secrets.BTD_KEYSTORE_BASE64 }}
       BTD_KEYSTORE_PASSWORD: ${{ secrets.BTD_KEYSTORE_PASSWORD }}
@@ -28,12 +29,17 @@ jobs:
       - name: Check out
         uses: actions/checkout@v4
 
-      - name: Check the game files are there
+      - name: Check the game files
         run: |
           test -f app/src/main/assets/index.html
-          grep -q "const BUILD = 'player'" app/src/main/assets/index.html
+          grep -q "const BUILD = 'player'" app/src/main/assets/index.html || { echo "::error::Not the PLAYER build"; exit 1; }
           if grep -q "QA PANEL" app/src/main/assets/index.html; then echo "::error::QA tools found in the game files. Use the PLAYER build."; exit 1; fi
-          echo "Player build found (no QA tools)."
+          test -f app/src/main/assets/fonts/fonts.css || { echo "::error::Bundled fonts missing"; exit 1; }
+          VN="$(grep -oE "versionName '[^']+'" app/build.gradle | cut -d"'" -f2)"
+          GV="$(grep -oE "const VERSION = 'v[^']+'" app/src/main/assets/index.html | cut -d"'" -f2)"
+          echo "App version name: $VN   Game version: $GV"
+          [ "v$VN" = "$GV" ] || { echo "::error::versionName ($VN) does not match the game VERSION ($GV)"; exit 1; }
+          echo "VN=$VN" >> "$GITHUB_ENV"
 
       - name: Java 17
         uses: actions/setup-java@v4
@@ -41,28 +47,23 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # The runner already has the Android SDK. We only accept the licences and add API 36 + build tools 36.
-      # (No third-party SDK action; "yes | ... || true" avoids the broken-pipe exit code.)
+      # The runner already has the Android SDK. Accept the licences and add API 36 + build tools 36.
       - name: Android SDK licences, platform 36, build tools 36
         run: |
           SDKM="$(command -v sdkmanager || true)"
           if [ -z "$SDKM" ]; then SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"; fi
-          echo "sdkmanager: $SDKM"
           test -x "$SDKM"
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" "platforms;android-36" "build-tools;36.0.0"
           echo "sdk.dir=$ANDROID_HOME" > local.properties
 
-      # Gradle itself is installed by this action, so no gradlew file / wrapper jar / execute bit is needed.
+      # Gradle is installed by this action: no gradlew file, no wrapper jar, no execute-permission problem.
       - name: Gradle 8.14.3
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
 
-      - name: Make any shell scripts executable
-        run: find . -name "*.sh" -exec chmod +x {} + || true
-
-      - name: Prepare the signing key (only if all 4 secrets are set)
+      - name: Signing key (all 4 secrets must exist and match)
         id: sign
         run: |
           missing=""
@@ -72,57 +73,109 @@ jobs:
           [ -n "$BTD_KEY_PASSWORD" ]      || missing="$missing BTD_KEY_PASSWORD"
           if [ -n "$missing" ]; then
             echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::No release AAB: these repository secrets are missing or empty:$missing  (Settings > Secrets and variables > Actions > Repository secrets; names must match exactly)"
+            echo "sign_error=These repository secrets are missing or empty:$missing (Settings > Secrets and variables > Actions > Repository secrets; names must match exactly)" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          echo "$BTD_KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/btd-upload.jks" || { echo "::error::BTD_KEYSTORE_BASE64 is not valid base64 (copy the whole long line again)"; exit 1; }
+          if ! echo "$BTD_KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/btd-upload.jks" 2>/dev/null; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "sign_error=BTD_KEYSTORE_BASE64 is not valid base64: copy the whole long line again" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if ! keytool -list -keystore "$RUNNER_TEMP/btd-upload.jks" -storepass "$BTD_KEYSTORE_PASSWORD" -alias "$BTD_KEY_ALIAS" > /dev/null 2>&1; then
-            echo "::error::The key does not open: BTD_KEYSTORE_PASSWORD or BTD_KEY_ALIAS does not match BTD_KEYSTORE_BASE64"; exit 1
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "sign_error=The key does not open: BTD_KEYSTORE_PASSWORD or BTD_KEY_ALIAS does not match BTD_KEYSTORE_BASE64" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           echo "BTD_KEYSTORE_PATH=$RUNNER_TEMP/btd-upload.jks" >> "$GITHUB_ENV"
           echo "signed=true" >> "$GITHUB_OUTPUT"
-          echo "Signing key OK: release APK and AAB will be built."
+          echo "Signing key OK."
 
       - name: Build debug APK
-        run: gradle --no-daemon :app:assembleDebug
+        run: |
+          gradle --no-daemon :app:assembleDebug
+          mkdir -p out
+          cp app/build/outputs/apk/debug/app-debug.apk "out/BelowTheDead-$VN-debug.apk"
 
       - name: Build signed release APK and AAB
         if: steps.sign.outputs.signed == 'true'
-        run: gradle --no-daemon :app:assembleRelease :app:bundleRelease
-
-      - name: Collect the files
         run: |
-          VN="$(grep -oE "versionName '[^']+'" app/build.gradle | cut -d"'" -f2)"
-          echo "Version name: $VN"
-          mkdir -p out
-          cp app/build/outputs/apk/debug/app-debug.apk out/BelowTheDead-$VN-debug.apk
-          if [ "${{ steps.sign.outputs.signed }}" = "true" ]; then
-            cp app/build/outputs/apk/release/app-release.apk out/BelowTheDead-$VN-release.apk
-            cp app/build/outputs/bundle/release/app-release.aab out/BelowTheDead-$VN-release.aab
-          fi
-          ls -la out
+          gradle --no-daemon :app:assembleRelease :app:bundleRelease
+          cp app/build/outputs/apk/release/app-release.apk "out/BelowTheDead-$VN-release.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "out/BelowTheDead-$VN-release.aab"
 
-      - name: Print package, version, target SDK and check 16 KB alignment
-        run: |
-          BT="$ANDROID_HOME/build-tools/36.0.0"
-          for f in out/*.apk; do
-            echo "== $f"
-            "$BT/aapt2" dump badging "$f" | grep -E "^package:|targetSdkVersion|sdkVersion|launchable-activity" || true
-            "$BT/zipalign" -c -P 16 -v 4 "$f" | tail -2 || echo "(16 KB alignment check reported a problem or is unavailable)"
-          done
-
-      - name: Verify the AAB signature and that the release is not debuggable
+      - name: Validate the release (signature, package, version, target SDK, not debuggable, AAB, 16 KB)
         if: steps.sign.outputs.signed == 'true'
         run: |
-          jarsigner -verify out/*-release.aab | head -3
-          echo "AAB signer certificate (keep this SHA-256, Play Console shows the same upload key):"
-          keytool -printcert -jarfile out/*-release.aab | grep -E "Owner|SHA256" | head -3
-          if "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging out/*-release.apk | grep -q "application-debuggable"; then echo "::error::Release build is debuggable"; exit 1; else echo "Release build is NOT debuggable."; fi
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          APK="out/BelowTheDead-$VN-release.apk"; AAB="out/BelowTheDead-$VN-release.aab"
+          B="$("$BT/aapt2" dump badging "$APK")"
+          grep -E "^package:|targetSdkVersion|^sdkVersion" <<< "$B" || { echo "::error::aapt2 could not read the release APK"; exit 1; }
+          grep -q "package: name='com.adebastudio.belowthedead'" <<< "$B" || { echo "::error::Wrong package name"; exit 1; }
+          grep -q "versionName='$VN'" <<< "$B" || { echo "::error::Wrong versionName"; exit 1; }
+          grep -q "targetSdkVersion:'36'" <<< "$B" || { echo "::error::targetSdk is not 36"; exit 1; }
+          if grep -q "application-debuggable" <<< "$B"; then echo "::error::Release build is debuggable"; exit 1; fi
+          echo "Release is NOT debuggable."
+          "$BT/apksigner" verify --print-certs "$APK" > "$RUNNER_TEMP/sig.txt" || { echo "::error::Release APK signature does not verify"; exit 1; }
+          grep -E "Signer #1 certificate (DN|SHA-256)" "$RUNNER_TEMP/sig.txt"
+          if ! "$BT/zipalign" -c -P 16 -v 4 "$APK" > "$RUNNER_TEMP/za.txt"; then tail -5 "$RUNNER_TEMP/za.txt"; echo "::error::Release APK fails zipalign (4-byte / 16 KB alignment)"; exit 1; fi
+          echo "zipalign: release APK aligned (4 bytes, native libraries 16 KB)."
+          jarsigner -verify "$AAB" > "$RUNNER_TEMP/jar.txt" 2>&1 || true
+          grep -q "jar verified" "$RUNNER_TEMP/jar.txt" || { cat "$RUNNER_TEMP/jar.txt"; echo "::error::AAB signature does not verify"; exit 1; }
+          echo "AAB signature verified. Upload key certificate (Play Console shows the same SHA-256):"
+          keytool -printcert -jarfile "$AAB" > "$RUNNER_TEMP/cert.txt" || { echo "::error::Cannot read the AAB certificate"; exit 1; }
+          grep -E "Owner|SHA256:" "$RUNNER_TEMP/cert.txt" | head -2
+          curl -fsSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar || { echo "::error::Could not download bundletool, so the AAB could not be validated"; exit 1; }
+          if ! java -jar "$RUNNER_TEMP/bundletool.jar" validate --bundle="$AAB" > "$RUNNER_TEMP/bt.txt" 2>&1; then tail -20 "$RUNNER_TEMP/bt.txt"; echo "::error::bundletool: the AAB is NOT valid"; exit 1; fi
+          echo "bundletool: AAB is valid."
+          # 16 KB page size: only native (.so) libraries matter
+          SO="$( (unzip -l "$AAB" | grep -c '\.so$') || true )"
+          if [ "$SO" = "0" ]; then echo "16 KB: no native libraries in the AAB, compatible."; else
+            java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --bundle="$AAB" --output="$RUNNER_TEMP/u.apks" --mode=universal \
+              --ks="$BTD_KEYSTORE_PATH" --ks-pass="pass:$BTD_KEYSTORE_PASSWORD" --ks-key-alias="$BTD_KEY_ALIAS" --key-pass="pass:$BTD_KEY_PASSWORD" \
+              || { echo "::error::bundletool could not build APKs from the AAB"; exit 1; }
+            unzip -o -q "$RUNNER_TEMP/u.apks" -d "$RUNNER_TEMP/u"
+            if ! "$BT/zipalign" -c -P 16 -v 4 "$RUNNER_TEMP/u/universal.apk" > "$RUNNER_TEMP/za2.txt"; then tail -5 "$RUNNER_TEMP/za2.txt"; echo "::error::APK built from the AAB fails 16 KB zipalign"; exit 1; fi
+            echo "zipalign: APK built from the AAB is 16 KB aligned."
+            mkdir -p "$RUNNER_TEMP/so" && unzip -o -q "$RUNNER_TEMP/u/universal.apk" 'lib/*' -d "$RUNNER_TEMP/so"
+            python3 - "$RUNNER_TEMP/so" <<'PY'
+          import os, struct, sys
+          bad = []
+          for d, _, fs in os.walk(sys.argv[1]):
+              for f in fs:
+                  if not f.endswith('.so'): continue
+                  b = open(os.path.join(d, f), 'rb').read()
+                  if b[:4] != b'\x7fELF' or b[4] != 2: continue
+                  phoff, = struct.unpack_from('<Q', b, 32); phentsize, phnum = struct.unpack_from('<HH', b, 54)
+                  for i in range(phnum):
+                      o = phoff + i * phentsize; t, = struct.unpack_from('<I', b, o); al, = struct.unpack_from('<Q', b, o + 48)
+                      if t == 1 and al < 16384: bad.append(f'{f}: LOAD align {al}'); break
+          print('16 KB: all 64-bit native libraries aligned.' if not bad else '\n'.join(bad))
+          sys.exit(1 if bad else 0)
+          PY
+          fi
 
-      - name: Upload
+      # Release files are uploaded ONLY when every check above passed.
+      - name: Upload (release passed all checks)
+        if: success() && steps.sign.outputs.signed == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: BelowTheDead-android
+          name: BelowTheDead-${{ env.VN }}-android
           path: out/*
           if-no-files-found: error
           retention-days: 30
+
+      # Anything failed: only the debug APK is kept (for testing on your phone, NOT for Google Play) and the run stays red.
+      - name: Upload debug APK only (release missing or invalid)
+        if: (failure() || steps.sign.outputs.signed != 'true') && hashFiles('out/*-debug.apk') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: BelowTheDead-${{ env.VN }}-DEBUG-ONLY-not-for-Google-Play
+          path: out/*-debug.apk
+          retention-days: 30
+
+      - name: Fail if no signed release was produced
+        if: steps.sign.outputs.signed != 'true'
+        run: |
+          echo "::error::NO RELEASE AAB. ${{ steps.sign.outputs.sign_error }}"
+          exit 1
