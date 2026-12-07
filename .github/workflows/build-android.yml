@@ -84,11 +84,13 @@ jobs:
 
       - name: Collect the files
         run: |
+          VN="$(grep -oE "versionName '[^']+'" app/build.gradle | cut -d"'" -f2)"
+          echo "Version name: $VN"
           mkdir -p out
-          cp app/build/outputs/apk/debug/app-debug.apk out/BelowTheDead-69.3-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk out/BelowTheDead-$VN-debug.apk
           if [ "${{ steps.sign.outputs.signed }}" = "true" ]; then
-            cp app/build/outputs/apk/release/app-release.apk out/BelowTheDead-69.3-release.apk
-            cp app/build/outputs/bundle/release/app-release.aab out/BelowTheDead-69.3-release.aab
+            cp app/build/outputs/apk/release/app-release.apk out/BelowTheDead-$VN-release.apk
+            cp app/build/outputs/bundle/release/app-release.aab out/BelowTheDead-$VN-release.aab
           fi
           ls -la out
 
@@ -101,9 +103,11 @@ jobs:
             "$BT/zipalign" -c -P 16 -v 4 "$f" | tail -2 || echo "(16 KB alignment check reported a problem or is unavailable)"
           done
 
-      - name: Verify the AAB signature
+      - name: Verify the AAB signature and that the release is not debuggable
         if: steps.sign.outputs.signed == 'true'
-        run: jarsigner -verify out/BelowTheDead-69.3-release.aab | head -3
+        run: |
+          jarsigner -verify out/*-release.aab | head -3
+          if "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging out/*-release.apk | grep -q "application-debuggable"; then echo "::error::Release build is debuggable"; exit 1; else echo "Release build is NOT debuggable."; fi
 
       - name: Upload
         uses: actions/upload-artifact@v4
