@@ -276,36 +276,15 @@ public class MainActivity extends Activity {
             consent = UserMessagingPlatform.getConsentInformation(this);
             ConsentRequestParameters params = new ConsentRequestParameters.Builder().build();
             consent.requestConsentInfoUpdate(this, params,
-                    () -> UserMessagingPlatform.loadAndShowConsentFormIfRequired(this, formError -> afterPrivacyChange()),
+                    () -> UserMessagingPlatform.loadAndShowConsentFormIfRequired(this, formError -> startAds()),
                     requestError -> startAds());
         } catch (Throwable ignored) {
         }
         startAds();   // consent already given in an earlier session: start at once
     }
 
-    /** Consent is checked again before every ad load and every ad show. */
-    private boolean consentOk() {
-        try {
-            ConsentInformation c = consent;
-            return c != null && c.canRequestAds();
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    /** After the player changes the ad privacy choices: drop ads loaded under the old choice; load again only if allowed. */
-    private void afterPrivacyChange() {
-        rewarded = null;
-        interstitial = null;
-        if (!consentOk()) return;
-        if (adsReady) {
-            loadRewarded();
-            loadInterstitial();
-        } else startAds();
-    }
-
     private void startAds() {
-        if (!consentOk() || adsStarted.getAndSet(true)) return;
+        if (consent == null || !consent.canRequestAds() || adsStarted.getAndSet(true)) return;
         new Thread(() -> {
             try {
                 MobileAds.initialize(this, status -> runOnUiThread(() -> {
@@ -319,7 +298,7 @@ public class MainActivity extends Activity {
     }
 
     private void loadRewarded() {
-        if (!adsReady || !consentOk() || rewarded != null || loadingRewarded || isFinishing()) return;
+        if (!adsReady || rewarded != null || loadingRewarded || isFinishing()) return;
         loadingRewarded = true;
         RewardedAd.load(this, AD_REWARDED, new AdRequest.Builder().build(), new RewardedAdLoadCallback() {
             @Override
@@ -337,7 +316,7 @@ public class MainActivity extends Activity {
     }
 
     private void loadInterstitial() {
-        if (!adsReady || !consentOk() || interstitial != null || loadingInterstitial || isFinishing()) return;
+        if (!adsReady || interstitial != null || loadingInterstitial || isFinishing()) return;
         loadingInterstitial = true;
         InterstitialAd.load(this, AD_INTERSTITIAL, new AdRequest.Builder().build(), new InterstitialAdLoadCallback() {
             @Override
@@ -370,7 +349,6 @@ public class MainActivity extends Activity {
         /** Returns false at once if no ad is ready (the game then says "no ad right now"). */
         @JavascriptInterface
         public boolean showRewarded() {
-            if (!consentOk()) return false;
             final RewardedAd ad = rewarded;
             if (ad == null) {
                 runOnUiThread(MainActivity.this::loadRewarded);
@@ -404,7 +382,6 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean showInterstitial() {
-            if (!consentOk()) return false;
             final InterstitialAd ad = interstitial;
             if (ad == null) {
                 runOnUiThread(MainActivity.this::loadInterstitial);
@@ -442,7 +419,7 @@ public class MainActivity extends Activity {
         public void showPrivacyOptions() {
             runOnUiThread(() -> {
                 try {
-                    UserMessagingPlatform.showPrivacyOptionsForm(MainActivity.this, formError -> afterPrivacyChange());
+                    UserMessagingPlatform.showPrivacyOptionsForm(MainActivity.this, formError -> startAds());
                 } catch (Throwable ignored) {
                 }
             });

@@ -1,60 +1,43 @@
-# Below the Dead · Android project (v69.3)
+# Below the Dead · Android project (v69.6)
 
-Adeba Studio · package `com.adebastudio.belowthedead` · version name `69.3` · version code `1` · target SDK 36 · min SDK 24
+Adeba Studio · package `com.adebastudio.belowthedead` · version name `69.6` · version code `1` · target SDK 36 · min SDK 24
 
-This is a native Android shell around the finished **Season 1 player build v69.3** (chapters 1–4 open, 5–8 COMING SOON, food fix included). The game files are copied unchanged into `app/src/main/assets/`. Nothing in the game (gameplay, difficulty, art, progression, translations, humour) was touched. QA tools and simulated purchases are not in the player build, so they are off.
+A native Android shell around the finished **Season 1 player build** (chapters 1–4 open, 5–8 COMING SOON). The game files are in `app/src/main/assets/` (fonts bundled). QA tools and simulated purchases are not in the player build.
 
-## 1. Put it on GitHub (new PRIVATE repository)
-1. Create a new repository, e.g. `below-the-dead-android`, set to **Private**. Do not reuse the Noise Smuggler repo.
-2. Upload the **contents** of this folder (including the hidden `.github` folder: on Mac press Cmd+Shift+. to show it). The GitHub website accepts at most 100 files per upload, and this project has about 250 files, so either use **GitHub Desktop** (free, easiest) or upload in a few batches (the `app/src/main/assets/sprites` folder is the big one).
-3. Branch name must be `main`.
+## 1. GitHub (private repository)
+Upload the contents of this folder to the repository's main page (the `.github` folder included). Branch: `main`.
 
-## 2. One-time: create the signing key for this game
-Google Play needs every upload signed with a key. This game gets its own key, separate from Noise Smuggler.
-1. GitHub → **Actions** → **Create signing key (run ONCE)** → **Run workflow**.
-2. When it is green, open the run, download the artifact **btd-signing-key** (a zip with two files).
-3. Keep `btd-upload.jks` somewhere safe and private (cloud drive + USB). Never put it in the repo or send it to anyone.
-4. Open `btd-signing-secrets.txt` and create 4 repository secrets (**Settings → Secrets and variables → Actions → New repository secret**), copying the values exactly:
-   - `BTD_KEYSTORE_BASE64`
-   - `BTD_KEYSTORE_PASSWORD`
-   - `BTD_KEY_ALIAS`
-   - `BTD_KEY_PASSWORD`
-5. Delete the artifact from the run page (it deletes itself after 1 day anyway) and delete `btd-signing-secrets.txt` from your computer.
+## 2. Signing key (once, already done if you have the 4 secrets)
+Actions → **Create signing key (run ONCE)** → Run workflow → download **btd-signing-key** → keep `btd-upload.jks` safe offline → create 4 **Repository secrets** (Settings → Secrets and variables → Actions → *Repository secrets*, not Variables, not Environment secrets):
+`BTD_KEYSTORE_BASE64`, `BTD_KEYSTORE_PASSWORD`, `BTD_KEY_ALIAS`, `BTD_KEY_PASSWORD`.
+Never run that workflow again once you have uploaded to Google Play: the key must stay the same forever.
 
 ## 3. Build
-GitHub → **Actions** → **Build Below the Dead (Android)** → **Run workflow** (it also runs on every push to `main`). When it is green, download the artifact **BelowTheDead-android**:
-- `BelowTheDead-69.3-debug.apk` · install on your phone for personal testing (always built, needs no key).
-- `BelowTheDead-69.3-release.apk` · the same app signed with your key.
-- `BelowTheDead-69.3-release.aab` · **this is the file for Google Play.**
+Actions → **Build Below the Dead (Android)** → Run workflow. Download **BelowTheDead-69.6-android**:
+- `BelowTheDead-69.6-debug.apk` · for your own phone
+- `BelowTheDead-69.6-release.apk` · signed, same as Play will install
+- `BelowTheDead-69.6-release.aab` · **upload this to Google Play**
 
-Without the 4 secrets only the debug APK is built, and the run shows a yellow warning explaining why.
-The run log also prints the package, version, target SDK and a 16 KB alignment check for each APK.
+The run is **red (failed)** if the key is missing/wrong or any release check fails; the message says exactly what. The log shows: package, version, target SDK 36, "Release is NOT debuggable", APK and AAB signatures, the upload-key SHA-256, bundletool validation and the 16 KB check.
 
-## 4. Google Play
-- Create the app with package name `com.adebastudio.belowthedead` and upload the `.aab` to a closed testing track. Keep **Play App Signing** on (recommended); your `btd-upload.jks` is then the upload key.
-- Every new upload needs a higher version code: change `versionCode 1` to `2`, `3`… in `app/build.gradle` (and `versionName` if you want).
-- Data safety / privacy policy: this build asks for the INTERNET permission (kept for the real ads planned for later; the game itself loads nothing from the internet) and VIBRATE. It has no ads and no purchases. If you never add ads you can delete the INTERNET line in `AndroidManifest.xml`.
+## 4. Ads (Google AdMob) · currently Google's TEST ads
+- Rewarded ads use the game's existing offers only: revive, double blood, free blood (3/day), +3 food (2/day), extra meal, daily double. The reward is given only when Google reports the ad was watched. No ad available / offline / closed early: a message, no reward, the game carries on.
+- Interstitial: only after a **won** campaign or defence stage, never before chapter 1 is finished, at most every 4th win, at least 6 minutes apart, never within 3 minutes of a rewarded ad. Change in `maybeInterstitial()` in the game.
+- Consent: Google's UMP form appears where the law requires it (EEA/UK/CH). Settings → **Ad privacy choices** appears when Google requires it.
+- **Paid items stay off** (QA only). Real purchases need Google Play Billing first.
+- **To use real ads** (after your AdMob account is approved): replace the TEST app id in `AndroidManifest.xml` and the two TEST ad unit ids at the top of `MainActivity.java`, create the GDPR message in AdMob → Privacy & messaging, raise `versionCode`, rebuild. Never click your own real ads.
 
-## 5. Updating the game later
-Replace the contents of `app/src/main/assets/` with the new **player** build folder (never the QA build), raise `versionCode`, push.
+## 5. Play Console declarations for this build
+- **Contains ads: Yes.** **Advertising ID: Yes** (used by the AdMob SDK, purpose: advertising/analytics).
+- **Data safety** (from the AdMob SDK): device or other IDs; approximate location; app interactions/diagnostics; collected and shared with Google for advertising, encrypted in transit; users can't delete via the app (they reset the advertising ID). Nothing else is collected.
+- **Privacy policy URL:** https://aderoasted.github.io/below-the-dead-beta/privacy.html (needs GitHub Pages on), same text as in Settings → Privacy Policy.
+- Target audience: not children (13+).
 
-## How it works
-- The game is served from one fixed address inside the app (`https://appassets.androidplatform.net/`). Because that address never changes, saved progress stays in place across app updates.
-- It is opened with `?app=1`, which is the game's own "installed app" switch: browser install instructions are not shown.
-- The game's browser offline cache (service worker) is switched off inside the app; the files are already local.
-- Fullscreen sensor-landscape with hidden system bars and safe margins around camera notches; the screen stays on while the game is open.
-- **Back button:** during a level it pauses; on a menu screen it presses that screen's "◀ BACK"; otherwise it asks "Leave Below the Dead?".
-- **Pause/resume:** leaving the app pauses a running level and stops music; coming back wakes it up (same events the game already uses).
-- The 4 fonts are bundled in `assets/fonts/`, so text looks the same on every phone, online or offline.
-- No third-party libraries, no native code (so 16 KB page-size support is automatic). Tools: Android Gradle Plugin 8.11.1, Gradle 8.14.3, JDK 17, SDK platform 36, installed by the workflow itself (no wrapper file, no execute-permission problem).
+## 6. Releasing a new chapter later
+The app has no server date, so a chapter opens **with an app update**: in the game source set `RELEASE.open` (in `index.html`), e.g. `open: [4]` opens chapter 5, `[4, 5]` opens 5 and 6. Rebuild the player build, replace `app/src/main/assets/`, raise `versionCode`, push, upload the new AAB. Saved progress is never touched; players see "NEW CHAPTER!".
 
-## Fonts
-Barlow, Bebas Neue, Creepster and Special Elite are bundled in `app/src/main/assets/fonts/` (the official Google Fonts files; Barlow, Bebas Neue and Creepster are under the SIL Open Font Licence, Special Elite under Apache 2.0; the licence texts are in the same folder and must stay with them). Nothing is loaded from the internet. This was done with the game's own build tool (`fonts/` + `fonts.css`), so the only differences from the plain v69.3 player build are the font link in `index.html`, the cache list in `sw.js` and the new `fonts` folder.
+## 7. Updates and saved progress
+The game always runs from the same internal address, so saved progress stays across updates. After every install/update the app clears the WebView's file cache (not the saves), so no old game file survives. Android backup is on (the progress can come back on a new phone); the privacy policy says so.
 
-## Please test on the Realme 8 before sending testers
-1. Fresh install: fullscreen, landscape, no title bar, game starts, saved progress persists after closing/reopening.
-2. Install a second build with a higher version code over the first: progress must still be there.
-3. Back button in a level, in a menu and on the main menu. Home button during a level (it should pause), then return.
-4. Sound and music, vibration, the Settings → Follow us buttons (should open the browser).
-5. Offline (aeroplane mode): everything should work and look the same as online.
-6. Features that browsers handle but a WebView may not: save-code copy/paste, the bug-report file, sharing a movie clip. If one does nothing, tell me and I will add a fix.
+## 8. Before sending to testers (on a real phone)
+Fresh install; update over the previous version (progress must stay); back button in level/menu/main menu; Home and return; phone call during a level; rewarded ad (watch, close early, aeroplane mode); interstitial after 4 wins (chapter 1 finished); picture save, video save/share, save-code copy and paste, bug report copy/save; offline play; consent form if you test from the EU (VPN).

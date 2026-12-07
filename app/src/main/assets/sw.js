@@ -2,7 +2,7 @@
 // v69: every cache name starts with PFX. This worker only ever reads or deletes ITS OWN caches, never the caches of other
 // Adeba Studio apps on the same website. The QA build uses 'btdqa-' (written by tools/build_dist.py), so QA and player never mix.
 const PFX = 'btd-';
-const CACHE = PFX + 'v69.4';
+const CACHE = PFX + 'v69.6';
 const IMG = PFX + 'img'; // v59: pictures are kept across versions (a changed picture gets a new ?v= number), so an update no longer downloads all 23 MB of images again
 const FONTS = PFX + 'fonts'; // kept across versions so the fonts stay offline after updates
 const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Bebas+Neue&family=Creepster&family=Special+Elite&display=swap';

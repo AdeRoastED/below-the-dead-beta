@@ -50,5 +50,8 @@ android {
         checkReleaseBuilds false
     }
 }
-// No dependencies on purpose: the app is the Android WebView plus the bundled game files (no native code, so the
-// 16 KB memory page size requirement is met automatically).
+dependencies {
+    // Google Mobile Ads (AdMob) and Google's consent tool (UMP). Free, official Google libraries.
+    implementation 'com.google.android.gms:play-services-ads:25.4.0'
+    implementation 'com.google.android.ump:user-messaging-platform:3.1.0'
+}

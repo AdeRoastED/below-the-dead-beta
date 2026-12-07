@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Below the Dead</string>
+    <string name="launcher_name">Below Dead</string>
     <string name="leave_title">Leave Below the Dead?</string>
     <string name="leave_stay">Stay</string>
     <string name="leave_yes">Leave</string>
