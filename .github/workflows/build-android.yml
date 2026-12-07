@@ -65,15 +65,23 @@ jobs:
       - name: Prepare the signing key (only if all 4 secrets are set)
         id: sign
         run: |
-          if [ -n "$BTD_KEYSTORE_B64" ] && [ -n "$BTD_KEYSTORE_PASSWORD" ] && [ -n "$BTD_KEY_ALIAS" ] && [ -n "$BTD_KEY_PASSWORD" ]; then
-            echo "$BTD_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/btd-upload.jks"
-            echo "BTD_KEYSTORE_PATH=$RUNNER_TEMP/btd-upload.jks" >> "$GITHUB_ENV"
-            echo "signed=true" >> "$GITHUB_OUTPUT"
-            echo "Signing key found: release APK and AAB will be built."
-          else
+          missing=""
+          [ -n "$BTD_KEYSTORE_B64" ]      || missing="$missing BTD_KEYSTORE_BASE64"
+          [ -n "$BTD_KEYSTORE_PASSWORD" ] || missing="$missing BTD_KEYSTORE_PASSWORD"
+          [ -n "$BTD_KEY_ALIAS" ]         || missing="$missing BTD_KEY_ALIAS"
+          [ -n "$BTD_KEY_PASSWORD" ]      || missing="$missing BTD_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
             echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Signing secrets are not set, so only the debug APK is built. See README_ANDROID.md, step 3."
+            echo "::warning::No release AAB: these repository secrets are missing or empty:$missing  (Settings > Secrets and variables > Actions > Repository secrets; names must match exactly)"
+            exit 0
           fi
+          echo "$BTD_KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/btd-upload.jks" || { echo "::error::BTD_KEYSTORE_BASE64 is not valid base64 (copy the whole long line again)"; exit 1; }
+          if ! keytool -list -keystore "$RUNNER_TEMP/btd-upload.jks" -storepass "$BTD_KEYSTORE_PASSWORD" -alias "$BTD_KEY_ALIAS" > /dev/null 2>&1; then
+            echo "::error::The key does not open: BTD_KEYSTORE_PASSWORD or BTD_KEY_ALIAS does not match BTD_KEYSTORE_BASE64"; exit 1
+          fi
+          echo "BTD_KEYSTORE_PATH=$RUNNER_TEMP/btd-upload.jks" >> "$GITHUB_ENV"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+          echo "Signing key OK: release APK and AAB will be built."
 
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
@@ -107,6 +115,8 @@ jobs:
         if: steps.sign.outputs.signed == 'true'
         run: |
           jarsigner -verify out/*-release.aab | head -3
+          echo "AAB signer certificate (keep this SHA-256, Play Console shows the same upload key):"
+          keytool -printcert -jarfile out/*-release.aab | grep -E "Owner|SHA256" | head -3
           if "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging out/*-release.apk | grep -q "application-debuggable"; then echo "::error::Release build is debuggable"; exit 1; else echo "Release build is NOT debuggable."; fi
 
       - name: Upload
