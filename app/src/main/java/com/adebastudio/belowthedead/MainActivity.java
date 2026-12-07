@@ -3,14 +3,25 @@ package com.adebastudio.belowthedead;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.res.AssetManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.view.View;
+import android.webkit.JavascriptInterface;
+import android.widget.Toast;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -32,11 +43,29 @@ import android.widget.FrameLayout;
 import android.window.OnBackInvokedDispatcher;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import com.google.android.gms.ads.AdError;
+import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.FullScreenContentCallback;
+import com.google.android.gms.ads.LoadAdError;
+import com.google.android.gms.ads.MobileAds;
+import com.google.android.gms.ads.interstitial.InterstitialAd;
+import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
+import com.google.android.gms.ads.rewarded.RewardedAd;
+import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
+import com.google.android.ump.ConsentInformation;
+import com.google.android.ump.ConsentRequestParameters;
+import com.google.android.ump.UserMessagingPlatform;
 
 /**
  * Below the Dead: native shell around the game.
@@ -69,6 +98,17 @@ public class MainActivity extends Activity {
                     + "if(b.length){b[b.length-1].click();return 'handled';}"
                     + "}catch(e){}return 'idle';})()";
 
+    // Google's official TEST ad units. Replace both with your own AdMob ad unit ids (and the app id in AndroidManifest.xml) only when your AdMob account is approved.
+    private static final String AD_REWARDED = "ca-app-pub-3940256099942544/5224354917";
+    private static final String AD_INTERSTITIAL = "ca-app-pub-3940256099942544/1033173712";
+
+    private volatile RewardedAd rewarded;
+    private volatile InterstitialAd interstitial;
+    private volatile boolean adsReady, loadingRewarded, loadingInterstitial;
+    private volatile ConsentInformation consent;
+    private final AtomicBoolean adsStarted = new AtomicBoolean(false);
+    private boolean clearCacheOnStart;
+
     private WebView web;
     private FrameLayout root;
     private AlertDialog leaveDialog;
@@ -78,6 +118,18 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        // After every install / update: forget the WebView's HTTP cache so no old game file can survive (saved progress is NOT touched).
+        try {
+            PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            SharedPreferences sp = getSharedPreferences("btd_app", MODE_PRIVATE);
+            String key = String.valueOf(pi.lastUpdateTime);
+            if (!key.equals(sp.getString("assetsKey", ""))) {
+                clearCacheOnStart = true;
+                sp.edit().putString("assetsKey", key).apply();
+            }
+        } catch (Exception ignored) {
+        }
 
         root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
@@ -98,6 +150,8 @@ public class MainActivity extends Activity {
         createWebView();
         hideSystemBars();
 
+        setupConsentAndAds();
+
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
@@ -113,7 +167,11 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(Color.BLACK);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setHapticFeedbackEnabled(false);
-        web.setOnLongClickListener(v -> true);
+        // Long-press is blocked on the game (no selection pop-ups) but allowed in text boxes, so a save code can be pasted.
+        web.setOnLongClickListener(v -> {
+            WebView.HitTestResult h = web.getHitTestResult();
+            return h == null || h.getType() != WebView.HitTestResult.EDIT_TEXT_TYPE;
+        });
         root.addView(web, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -128,6 +186,7 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setTextZoom(100);                       // phone font size must not rescale the game's layout
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        web.addJavascriptInterface(new NativeBridge(), "BTDNative");   // copy, save picture/video/text file, share
 
         // If a service worker is ever registered anyway, make it read the same bundled files.
         try {
@@ -202,7 +261,314 @@ public class MainActivity extends Activity {
             }
         });
 
+        if (clearCacheOnStart) {
+            web.clearCache(true);
+            clearCacheOnStart = false;
+        }
         web.loadUrl(START_URL);
+    }
+
+    // ---------------------------------------------------------------- ads (Google AdMob) and consent (Google UMP)
+
+    /** Consent first (asked only where the law requires it), then ads. Offline or refused: no ads, the game is unaffected. */
+    private void setupConsentAndAds() {
+        try {
+            consent = UserMessagingPlatform.getConsentInformation(this);
+            ConsentRequestParameters params = new ConsentRequestParameters.Builder().build();
+            consent.requestConsentInfoUpdate(this, params,
+                    () -> UserMessagingPlatform.loadAndShowConsentFormIfRequired(this, formError -> afterPrivacyChange()),
+                    requestError -> startAds());
+        } catch (Throwable ignored) {
+        }
+        startAds();   // consent already given in an earlier session: start at once
+    }
+
+    /** Consent is checked again before every ad load and every ad show. */
+    private boolean consentOk() {
+        try {
+            ConsentInformation c = consent;
+            return c != null && c.canRequestAds();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** After the player changes the ad privacy choices: drop ads loaded under the old choice; load again only if allowed. */
+    private void afterPrivacyChange() {
+        rewarded = null;
+        interstitial = null;
+        if (!consentOk()) return;
+        if (adsReady) {
+            loadRewarded();
+            loadInterstitial();
+        } else startAds();
+    }
+
+    private void startAds() {
+        if (!consentOk() || adsStarted.getAndSet(true)) return;
+        new Thread(() -> {
+            try {
+                MobileAds.initialize(this, status -> runOnUiThread(() -> {
+                    adsReady = true;
+                    loadRewarded();
+                    loadInterstitial();
+                }));
+            } catch (Throwable ignored) {
+            }
+        }).start();
+    }
+
+    private void loadRewarded() {
+        if (!adsReady || !consentOk() || rewarded != null || loadingRewarded || isFinishing()) return;
+        loadingRewarded = true;
+        RewardedAd.load(this, AD_REWARDED, new AdRequest.Builder().build(), new RewardedAdLoadCallback() {
+            @Override
+            public void onAdLoaded(RewardedAd ad) {
+                rewarded = ad;
+                loadingRewarded = false;
+            }
+
+            @Override
+            public void onAdFailedToLoad(LoadAdError error) {
+                rewarded = null;
+                loadingRewarded = false;   // tried again the next time the player asks for an ad
+            }
+        });
+    }
+
+    private void loadInterstitial() {
+        if (!adsReady || !consentOk() || interstitial != null || loadingInterstitial || isFinishing()) return;
+        loadingInterstitial = true;
+        InterstitialAd.load(this, AD_INTERSTITIAL, new AdRequest.Builder().build(), new InterstitialAdLoadCallback() {
+            @Override
+            public void onAdLoaded(InterstitialAd ad) {
+                interstitial = ad;
+                loadingInterstitial = false;
+            }
+
+            @Override
+            public void onAdFailedToLoad(LoadAdError error) {
+                interstitial = null;
+                loadingInterstitial = false;
+            }
+        });
+    }
+
+    /** Tells the game how the rewarded ad ended: "reward" (watched), "closed" (closed early) or "noad". */
+    private void adResult(String r) {
+        runOnUiThread(() -> {
+            if (web != null) web.evaluateJavascript("window.__btdAd&&window.__btdAd('" + r + "')", null);
+        });
+    }
+
+    // ---------------------------------------------------------------- copy / save / share (WebView cannot do these itself)
+
+    public final class NativeBridge {
+        private File part;
+        private String partName = "file", partMime = "application/octet-stream";
+
+        /** Returns false at once if no ad is ready (the game then says "no ad right now"). */
+        @JavascriptInterface
+        public boolean showRewarded() {
+            if (!consentOk()) return false;
+            final RewardedAd ad = rewarded;
+            if (ad == null) {
+                runOnUiThread(MainActivity.this::loadRewarded);
+                return false;
+            }
+            rewarded = null;
+            runOnUiThread(() -> {
+                final boolean[] earned = {false};
+                ad.setFullScreenContentCallback(new FullScreenContentCallback() {
+                    @Override
+                    public void onAdDismissedFullScreenContent() {
+                        adResult(earned[0] ? "reward" : "closed");
+                        loadRewarded();
+                    }
+
+                    @Override
+                    public void onAdFailedToShowFullScreenContent(AdError error) {
+                        adResult("noad");
+                        loadRewarded();
+                    }
+                });
+                try {
+                    ad.show(MainActivity.this, item -> earned[0] = true);
+                } catch (Throwable t) {
+                    adResult("noad");
+                    loadRewarded();
+                }
+            });
+            return true;
+        }
+
+        @JavascriptInterface
+        public boolean showInterstitial() {
+            if (!consentOk()) return false;
+            final InterstitialAd ad = interstitial;
+            if (ad == null) {
+                runOnUiThread(MainActivity.this::loadInterstitial);
+                return false;
+            }
+            interstitial = null;
+            runOnUiThread(() -> {
+                ad.setFullScreenContentCallback(new FullScreenContentCallback() {
+                    @Override
+                    public void onAdDismissedFullScreenContent() {
+                        loadInterstitial();
+                    }
+
+                    @Override
+                    public void onAdFailedToShowFullScreenContent(AdError error) {
+                        loadInterstitial();
+                    }
+                });
+                try {
+                    ad.show(MainActivity.this);
+                } catch (Throwable t) {
+                    loadInterstitial();
+                }
+            });
+            return true;
+        }
+
+        @JavascriptInterface
+        public boolean privacyOptionsRequired() {
+            ConsentInformation c = consent;
+            return c != null && c.getPrivacyOptionsRequirementStatus() == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED;
+        }
+
+        @JavascriptInterface
+        public void showPrivacyOptions() {
+            runOnUiThread(() -> {
+                try {
+                    UserMessagingPlatform.showPrivacyOptionsForm(MainActivity.this, formError -> afterPrivacyChange());
+                } catch (Throwable ignored) {
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void copy(String text) {
+            runOnUiThread(() -> {
+                try {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Below the Dead", text));
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public synchronized void fileBegin(String name, String mime) {
+            partName = cleanName(name);
+            partMime = (mime == null || mime.isEmpty()) ? "application/octet-stream" : mime;
+            File dir = new File(getCacheDir(), FilesProvider.DIR);
+            //noinspection ResultOfMethodCallIgnored
+            dir.mkdirs();
+            File[] old = dir.listFiles();
+            if (old != null) for (File f : old) {   // keep the share folder small
+                if (System.currentTimeMillis() - f.lastModified() > 3600_000L) //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+            }
+            part = new File(dir, partName);
+            //noinspection ResultOfMethodCallIgnored
+            part.delete();
+        }
+
+        @JavascriptInterface
+        public synchronized void fileChunk(String b64) throws java.io.IOException {
+            if (part == null) return;
+            byte[] data = Base64.decode(b64, Base64.DEFAULT);
+            try (FileOutputStream out = new FileOutputStream(part, true)) {
+                out.write(data);
+            }
+        }
+
+        /** share=true: Android share sheet. share=false: save to the gallery (pictures, videos) or Downloads (text). */
+        @JavascriptInterface
+        public synchronized String fileEnd(boolean share) {
+            File f = part;
+            part = null;
+            if (f == null || !f.exists()) return "error";
+            try {
+                if (share || Build.VERSION.SDK_INT < 29) {
+                    shareFile(f, partMime);       // Android 9 and older: no storage permission needed this way
+                    return "shared";
+                }
+                String where = saveToMediaStore(f, partName, partMime);
+                final String msg = "Saved in " + where;
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show());
+                //noinspection ResultOfMethodCallIgnored
+                f.delete();
+                return "saved:" + where;
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "Could not save the file", Toast.LENGTH_LONG).show());
+                return "error";
+            }
+        }
+    }
+
+    private static String cleanName(String n) {
+        if (n == null) n = "";
+        n = n.replaceAll("[^A-Za-z0-9._-]", "_");
+        if (n.isEmpty() || n.startsWith(".")) n = "below-the-dead-" + System.currentTimeMillis();
+        return n.length() > 80 ? n.substring(n.length() - 80) : n;
+    }
+
+    private void shareFile(File f, String mime) {
+        Uri uri = new Uri.Builder().scheme(ContentResolver.SCHEME_CONTENT)
+                .authority(FilesProvider.AUTHORITY).appendPath(f.getName()).build();
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType(mime);
+        send.putExtra(Intent.EXTRA_STREAM, uri);
+        send.setClipData(ClipData.newRawUri(f.getName(), uri));
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        Intent chooser = Intent.createChooser(send, "Below the Dead");
+        chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        runOnUiThread(() -> {
+            try {
+                startActivity(chooser);
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
+    @SuppressLint("InlinedApi")
+    private String saveToMediaStore(File f, String name, String mime) throws java.io.IOException {
+        Uri collection;
+        String folder;
+        if (mime.startsWith("image/")) {
+            collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+            folder = "Pictures/Below the Dead";
+        } else if (mime.startsWith("video/")) {
+            collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+            folder = "Movies/Below the Dead";
+        } else {
+            collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+            folder = "Download/Below the Dead";
+        }
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+        v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+        v.put(MediaStore.MediaColumns.RELATIVE_PATH, folder);
+        v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+        ContentResolver cr = getContentResolver();
+        Uri item = cr.insert(collection, v);
+        if (item == null) throw new java.io.IOException("insert failed");
+        try (OutputStream out = cr.openOutputStream(item); InputStream in = new FileInputStream(f)) {
+            if (out == null) throw new java.io.IOException("no stream");
+            byte[] buf = new byte[65536];
+            int r;
+            while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
+        } catch (java.io.IOException e) {
+            cr.delete(item, null, null);
+            throw e;
+        }
+        v.clear();
+        v.put(MediaStore.MediaColumns.IS_PENDING, 0);
+        cr.update(item, v, null, null);
+        return folder;
     }
 
     // ---------------------------------------------------------------- bundled files
