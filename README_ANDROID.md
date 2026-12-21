@@ -1,6 +1,6 @@
-# Below the Dead · Android project (v69.6)
+# Below the Dead · Android project (v69.12)
 
-Adeba Studio · package `com.adebastudio.belowthedead` · version name `69.6` · version code `1` · target SDK 36 · min SDK 24
+Adeba Studio · package `com.adebastudio.belowthedead` · version name `69.12` · version code `1` · target SDK 36 · min SDK 24
 
 A native Android shell around the finished **Season 1 player build** (chapters 1–4 open, 5–8 COMING SOON). The game files are in `app/src/main/assets/` (fonts bundled). QA tools and simulated purchases are not in the player build.
 
@@ -13,10 +13,10 @@ Actions → **Create signing key (run ONCE)** → Run workflow → download **bt
 Never run that workflow again once you have uploaded to Google Play: the key must stay the same forever.
 
 ## 3. Build
-Actions → **Build Below the Dead (Android)** → Run workflow. Download **BelowTheDead-69.6-android**:
-- `BelowTheDead-69.6-debug.apk` · for your own phone
-- `BelowTheDead-69.6-release.apk` · signed, same as Play will install
-- `BelowTheDead-69.6-release.aab` · **upload this to Google Play**
+Actions → **Build Below the Dead (Android)** → Run workflow. Download **BelowTheDead-69.12-android**:
+- `BelowTheDead-69.12-debug.apk` · for your own phone
+- `BelowTheDead-69.12-release.apk` · signed, same as Play will install
+- `BelowTheDead-69.12-release.aab` · **upload this to Google Play**
 
 The run is **red (failed)** if the key is missing/wrong or any release check fails; the message says exactly what. The log shows: package, version, target SDK 36, "Release is NOT debuggable", APK and AAB signatures, the upload-key SHA-256, bundletool validation and the 16 KB check.
 
