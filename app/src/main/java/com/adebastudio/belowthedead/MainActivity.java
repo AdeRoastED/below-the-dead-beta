@@ -449,6 +449,37 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        @SuppressWarnings("deprecation")
+        public void vibrate(String pattern) {
+            // Short haptic buzzes from the game ("45" or "60,40,90" = on, off, on in ms). WebView ignores navigator.vibrate.
+            try {
+                String[] parts = pattern == null ? new String[0] : pattern.split(",");
+                if (parts.length == 0 || parts.length > 8) return;
+                long[] ms = new long[parts.length];
+                for (int i = 0; i < parts.length; i++) ms[i] = Math.max(0L, Math.min(400L, Math.round(Double.parseDouble(parts[i].trim()))));
+                android.os.Vibrator v;
+                if (Build.VERSION.SDK_INT >= 31) {
+                    android.os.VibratorManager vm = (android.os.VibratorManager) MainActivity.this.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+                    v = vm == null ? null : vm.getDefaultVibrator();
+                } else {
+                    v = (android.os.Vibrator) MainActivity.this.getSystemService(Context.VIBRATOR_SERVICE);
+                }
+                if (v == null || !v.hasVibrator()) return;
+                long[] timings = new long[ms.length + 1];
+                timings[0] = 0L;
+                System.arraycopy(ms, 0, timings, 1, ms.length);
+                if (Build.VERSION.SDK_INT >= 26) {
+                    if (ms.length == 1) v.vibrate(android.os.VibrationEffect.createOneShot(Math.max(1L, ms[0]), android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+                    else v.vibrate(android.os.VibrationEffect.createWaveform(timings, -1));
+                } else {
+                    if (ms.length == 1) v.vibrate(ms[0]);
+                    else v.vibrate(timings, -1);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+
+        @JavascriptInterface
         public void copy(String text) {
             runOnUiThread(() -> {
                 try {
