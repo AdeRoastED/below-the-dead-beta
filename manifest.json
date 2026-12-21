@@ -1,8 +1,8 @@
 {
-  "name": "Below the Dead",
-  "short_name": "Below the Dead",
+  "name": "Below the Dead QA",
+  "short_name": "BtD QA",
   "description": "Zombie survival on the streets, in the metro, the lab and the crypt.",
-  "start_url": "./?app=1",
+  "start_url": "./?app=1&qa=1",
   "scope": "./",
   "display": "fullscreen",
   "orientation": "landscape",
@@ -27,5 +27,6 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "id": "./?qa=1"
 }

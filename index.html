@@ -12,8 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <title>Below the Dead</title>
-<!--<GFONTS>--><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Bebas+Neue&family=Creepster&family=Special+Elite&display=swap" rel="stylesheet"><!--</GFONTS>-->
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 html,body{height:100%;background:#050002;overflow:hidden;font-family:'Bebas Neue',Impact,'Arial Black',sans-serif;color:#fff;touch-action:none;overscroll-behavior:none}
@@ -462,7 +461,7 @@ html.bigtext .kmm p{font-size:max(10px,clamp(.56rem,2.6vh,.72rem))!important}
   <div class="btns"><button class="btn" id="shopBack">BACK</button></div>
 </div>
 
-<!--<QA>--><div id="buyScreen" class="overlay solid hidden">
+<div id="buyScreen" class="overlay solid hidden">
   <h1 style="font-size:clamp(1.4rem,7vh,2.6rem);color:#ffcc33">STORE</h1>
   <div class="panel" style="text-align:center">
     <div class="statline" id="buyTitle"></div>
@@ -471,7 +470,7 @@ html.bigtext .kmm p{font-size:max(10px,clamp(.56rem,2.6vh,.72rem))!important}
   </div>
   <div class="btns"><button class="btn green" id="buyConfirm">CONFIRM PURCHASE</button><button class="btn sec" id="buyCancel">CANCEL</button></div>
 </div>
-<!--</QA>-->
+
 
 <div id="settingsScreen" class="overlay hidden">
   <div style="display:flex;align-items:baseline;gap:10px;justify-content:center"><h1 style="font-size:clamp(1.3rem,7vh,2.6rem)" id="lgSetTitle">SETTINGS</h1><span id="verTxt" style="font:700 .65rem Barlow,sans-serif;color:#888;letter-spacing:1px"></span></div>
@@ -488,7 +487,7 @@ html.bigtext .kmm p{font-size:max(10px,clamp(.56rem,2.6vh,.72rem))!important}
     <div class="setRow"><label for="cfgGore">Blood &amp; gore</label><input type="checkbox" id="cfgGore"></div>
     <div class="setRow"><label for="cfgAim">Aim line (red dotted line)</label><input type="checkbox" id="cfgAim"></div>
     <div class="setRow"><label for="cfgVib">Vibration</label><input type="checkbox" id="cfgVib"></div>
-    <!--<QA>--><div class="setRow hidden" id="testRow"><label for="cfgTest">🧪 Test mode <span style="font-size:.7rem;color:#999">(unlock all levels to try them)</span></label><input type="checkbox" id="cfgTest"></div><!--</QA>-->
+    <div class="setRow hidden" id="testRow"><label for="cfgTest">🧪 Test mode <span style="font-size:.7rem;color:#999">(unlock all levels to try them)</span></label><input type="checkbox" id="cfgTest"></div>
     <div class="setRow"><label for="cfgHQ">High-quality graphics <span style="font-size:.7rem;color:#999">(turn off on older phones)</span></label><input type="checkbox" id="cfgHQ"></div>
     <div class="setRow"><label for="cfgFast">⚡ Fast mode <span style="font-size:.7rem;color:#999">(lower resolution + fewer particles, for older phones; turns on by itself if the game is slow)</span></label><input type="checkbox" id="cfgFast"></div>
     <div class="setRow"><label for="cfgBig">Bigger text</label><input type="checkbox" id="cfgBig"></div>
@@ -516,10 +515,10 @@ html.bigtext .kmm p{font-size:max(10px,clamp(.56rem,2.6vh,.72rem))!important}
   <div class="pgrid">
     <button class="btn" id="resumeBtn">RESUME</button>
     <button class="btn sec" id="pauseAuto">🎯 AUTO-AIM: OFF</button>
-    <button class="btn sec" id="pauseAim">AIM LINE: ON</button><button class="btn sec" id="pauseSlow">🐢 RELAXED SPEED: OFF</button><button class="btn sec" id="pauseClean">🧹 CLEAN SCREEN: OFF</button><!--<QA>--><button class="btn sec hidden" id="pauseCk">🧱 TEST · BLOCKS: ON</button><!--</QA>-->
+    <button class="btn sec" id="pauseAim">AIM LINE: ON</button><button class="btn sec" id="pauseSlow">🐢 RELAXED SPEED: OFF</button><button class="btn sec" id="pauseClean">🧹 CLEAN SCREEN: OFF</button><button class="btn sec hidden" id="pauseCk">🧱 TEST · BLOCKS: ON</button>
     <button class="btn sec" id="pauseSet">⚙ SETTINGS</button>
     <button class="btn sec" id="pausePhoto">📸 PHOTO MODE</button>
-    <!--<QA>--><button class="btn sec hidden" id="pauseCrowd">🧟 STORE SHOT: CROWD + GOD MODE</button><!--</QA>-->
+    <button class="btn sec hidden" id="pauseCrowd">🧟 STORE SHOT: CROWD + GOD MODE</button>
     <button class="btn sec" id="restartBtn">RESTART LEVEL</button>
     <button class="btn sec" id="quitBtn">QUIT TO MENU</button>
   </div>
@@ -610,11 +609,11 @@ html.bigtext .kmm p{font-size:max(10px,clamp(.56rem,2.6vh,.72rem))!important}
   </div>
 </div>
 
-<!--<QA>--><div id="adScreen" class="overlay solid hidden">
+<div id="adScreen" class="overlay solid hidden">
   <div id="adBox"><div style="font-size:.8rem;letter-spacing:2px">ADVERTISEMENT</div><div id="adCount">3</div><div style="font-size:.8rem">Ad placeholder · your rewarded ad plays here</div></div>
   <p class="muted">Reward: revive with 60% health</p>
 </div>
-<!--</QA>-->
+
 
 <div id="completeScreen" class="overlay hidden">
   <h1 style="color:#33ff77;text-shadow:0 0 25px #0a4,4px 4px 0 #000">LEVEL CLEARED</h1>
@@ -632,9 +631,9 @@ html.bigtext .kmm p{font-size:max(10px,clamp(.56rem,2.6vh,.72rem))!important}
 'use strict';
 const VERSION = 'v69.13'; // bump together with sw.js
 /* BUILDS (v69): ONE source for every build. tools/build_dist.py writes BUILD = 'qa' or 'player' and, for the player build,
-   physically deletes every block between the QA markers (JS: /*<QA>*\/ … /*<\/QA>*\/, HTML: <!--<QA>--> … <!--</QA>-->).
+   physically deletes every block between the QA markers (JS: /*<QA>*\/ … /*<\/QA>*\/, HTML:  … ).
    'dev' (this source file) behaves like QA but keeps the normal player save, so a dev copy can open existing saves. */
-const BUILD = 'dev';
+const BUILD = 'qa';
 const IS_QA = BUILD !== 'player';           // QA panel, unlock-all, FPS, test switches
 const MONEY = IS_QA;
 const NATIVE_ADS = (() => { try { return !!(window.BTDNative && window.BTDNative.showRewarded); } catch (e) { return false; } })();   // v69.6: Google AdMob in the Android app
@@ -5599,7 +5598,7 @@ on('expBtn', () => { saveGame(); const c = scCode(Save); codeBox('💾 YOUR SAVE
 { const bk = store.get(SAVE_KEY + '_bak', null), r = $('rstBtn'); if (r) { r.classList.toggle('hidden', !(bk && bk.s)); r.onclick = () => { const b = store.get(SAVE_KEY + '_bak', null); if (!b || !b.s) return; SFX.click(); const d = new Date(b.t), when = d.toLocaleDateString() + ' ' + d.toTimeString().slice(0, 5);
   codeBox('↩️ RESTORE PREVIOUS SAVE', '', true, '↩️ RESTORE', () => { saveGame(); const cur = store.get(SAVE_KEY, Save); if (store.set(SAVE_KEY, b.s) && store.set(SAVE_KEY + '_bak', { t: Date.now(), s: cur })) { $('cbMsg').textContent = '✅ Restored! Restarting...'; setTimeout(() => location.reload(), 700); } else { SFX.buzz(); $('cbMsg').textContent = '❌ Could not restore (storage full or blocked).'; } }, `Go back to your progress from before the last import (${when}). The progress you have now becomes the backup, so you can switch back.`); $('cbTxt').style.display = 'none'; }; } }
 on('impBtn', () => codeBox('💾 IMPORT SAVE', '', false, '✅ LOAD', v => { const o = scRead(v); if (!o) { SFX.buzz(); $('cbMsg').textContent = '❌ That code is not valid. Check you copied all of it.'; return; } saveGame(); if (!store.set(SAVE_KEY + '_bak', { t: Date.now(), s: store.get(SAVE_KEY, Save) })) { SFX.buzz(); $('cbMsg').textContent = '❌ Could not keep a backup of your current progress, so nothing was replaced. Free some space and try again.'; return; } if (!store.set(SAVE_KEY, o)) { SFX.buzz(); $('cbMsg').textContent = '❌ Could not save. Your progress was not changed.'; return; } $('cbMsg').textContent = '✅ Loaded! Restarting...'; setTimeout(() => location.reload(), 700); }));
-/*<QA>*/{ let n = 0, tm = 0; const t = $('lgSetTitle'); if (Cfg.test) $('testRow').classList.remove('hidden'); if (t) t.addEventListener('click', () => { clearTimeout(tm); tm = setTimeout(() => n = 0, 1500); if (++n >= 7) { n = 0; $('testRow').classList.remove('hidden'); SFX.heal(); } }); }/*</QA>*/
+{ let n = 0, tm = 0; const t = $('lgSetTitle'); if (Cfg.test) $('testRow').classList.remove('hidden'); if (t) t.addEventListener('click', () => { clearTimeout(tm); tm = setTimeout(() => n = 0, 1500); if (++n >= 7) { n = 0; $('testRow').classList.remove('hidden'); SFX.heal(); } }); }
 }
 function installNudge() {
   const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -6296,7 +6295,7 @@ let adWait = null; window.__btdAd = (r) => { const cb = adWait; adWait = null; G
 function showRewardedAd(onReward) { if (!ADS) return; if (Save.vip) { onReward(); return; }
   if (NATIVE_ADS) { if (adWait) return; adWait = onReward; let ok = false; try { ok = window.BTDNative.showRewarded(); } catch (e) { } if (!ok) window.__btdAd('noad'); return; }
   if (!$('adScreen')) return;
-  /*<QA>*/ { const r = Cfg.qaAd || 'ok'; if (r !== 'ok') { banner(r === 'fail' ? '📺 AD FAILED TO LOAD' : '📺 AD CLOSED EARLY', 'No reward (simulated)'); SFX.buzz(); return; } } /*</QA>*/ showOnly('adScreen'); let n = 3; $('adCount').textContent = n; const iv = setInterval(() => { n--; $('adCount').textContent = n; if (n <= 0) { clearInterval(iv); onReward(); } }, 1000); }
+   { const r = Cfg.qaAd || 'ok'; if (r !== 'ok') { banner(r === 'fail' ? '📺 AD FAILED TO LOAD' : '📺 AD CLOSED EARLY', 'No reward (simulated)'); SFX.buzz(); return; } }  showOnly('adScreen'); let n = 3; $('adCount').textContent = n; const iv = setInterval(() => { n--; $('adCount').textContent = n; if (n <= 0) { clearInterval(iv); onReward(); } }, 1000); }
 function revive() {
   if (G.revived) return;   // v69.6: G.revived is set only when the ad actually grants the revive (no ad / closed early = still available)
   showRewardedAd(() => {
@@ -6693,7 +6692,7 @@ on('photoSnap', () => { const cv = $('game'), c = document.createElement('canvas
     try { if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: 'Below the Dead' }).catch(() => {}); return; } } catch (e) { }
     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); banner('📸 PICTURE SAVED', 'Check your downloads'); }, 'image/png'); });
 /* v42: STORE SHOTS (test mode only): a crowd around the hero + god mode, then use photo mode */
-/*<QA>*/on('pauseCrowd', () => { if (!player || !Cfg.test) return; G.god = true; player.hp = player.max; for (let k = 0; k < 22; k++) { const a = k / 22 * Math.PI * 2, r = 130 + (k % 3) * 45; spawnEnemy(['shambler', 'sprinter', 'puker', 'armored', 'bloater'][k % 5], player.x + Math.cos(a) * r * 1.4, clamp(player.y + Math.sin(a) * r * 0.7, G.L.TOP + 20, G.L.BOT - 10), {}); } banner('🎬 STORE SHOT', 'Crowd ready · god mode on · resume, then pause → 📸'); });/*</QA>*/
+on('pauseCrowd', () => { if (!player || !Cfg.test) return; G.god = true; player.hp = player.max; for (let k = 0; k < 22; k++) { const a = k / 22 * Math.PI * 2, r = 130 + (k % 3) * 45; spawnEnemy(['shambler', 'sprinter', 'puker', 'armored', 'bloater'][k % 5], player.x + Math.cos(a) * r * 1.4, clamp(player.y + Math.sin(a) * r * 0.7, G.L.TOP + 20, G.L.BOT - 10), {}); } banner('🎬 STORE SHOT', 'Crowd ready · god mode on · resume, then pause → 📸'); });
 function zoomBtns() { const z = ZOOMS.indexOf(gZoom()); $('zoomBtns').innerHTML = ['NORMAL', 'CLOSE', 'CLOSER'].map((n, i) => `<button class="btn ${i === z ? 'gold' : 'sec'}" data-z="${i}" style="font-size:.7rem;padding:4px 9px;margin-left:3px">${n}</button>`).join(''); $('zoomBtns').querySelectorAll('button').forEach(b => b.onclick = () => { SFX.click(); Cfg.zoomI = +b.dataset.z; saveCfg(); zoomBtns(); }); }
 on('cfgFast', () => { const on = $('cfgFast').checked; Cfg.autoSteps = []; Cfg.lite = on; G.lite = on; Cfg.dprCap = on ? 1 : 2; saveCfg(); resize(); });
 on('tutTile', () => { SFX.click(); window.replayTut = true; pendingMode = 'campaign'; pendingLevel = 0; pendingSub = 0; G.hero = 'maya'; showOnly(null); startRun('maya', 'campaign', 0); });
@@ -6723,12 +6722,12 @@ function labRemind() {
 }
 on('heroGo', () => { if (labRemind()) return; showOnly(null); startRun(G.hero, pendingMode, pendingLevel); });
 on('shopBack', () => { if (shopReturn === 'completeScreen') showOnly('completeScreen'); else { refreshMenu(); showOnly('startScreen'); } });
-on('buyConfirm', () => { const cb = buyCb; buyCb = null; /*<QA>*/ { const r = Cfg.qaBuy || 'ok'; if (r !== 'ok') { openShop(); banner(r === 'fail' ? '💳 PAYMENT FAILED' : '💳 PURCHASE CANCELLED', 'Nothing was charged (simulated)'); SFX.buzz(); return; } } /*</QA>*/ if (cb) cb(); });
+on('buyConfirm', () => { const cb = buyCb; buyCb = null;  { const r = Cfg.qaBuy || 'ok'; if (r !== 'ok') { openShop(); banner(r === 'fail' ? '💳 PAYMENT FAILED' : '💳 PURCHASE CANCELLED', 'Nothing was charged (simulated)'); SFX.buzz(); return; } }  if (cb) cb(); });
 on('buyCancel', () => openShop());
 on('resumeBtn', resumeGame);
 on('pauseAuto', toggleAuto);
 on('pauseSlow', () => { Cfg.slow = !Cfg.slow; saveCfg(); slowTxt(); });
-/*<QA>*/on('pauseCk', () => { CK.off = !CK.off; CK.map.clear(); Perf.sum = Perf.n = 0; G.fps = 60; slowTxt(); }); // v62 test build: compare the floor/wall blocks on and off (all chapters)/*</QA>*/
+on('pauseCk', () => { CK.off = !CK.off; CK.map.clear(); Perf.sum = Perf.n = 0; G.fps = 60; slowTxt(); }); // v62 test build: compare the floor/wall blocks on and off (all chapters)
 on('pauseClean', () => { Cfg.clean = !Cfg.clean; saveCfg(); slowTxt(); if (Cfg.clean) { texts.length = 0; $('hint').classList.add('hidden'); $('combo').classList.remove('show'); } });
 on('cfgSlow', () => { Cfg.slow = $('cfgSlow').checked; saveCfg(); slowTxt(); });
 on('pauseAim', () => { Cfg.aimLine = !Cfg.aimLine; saveCfg(); $('pauseAim').textContent = 'AIM LINE: ' + (Cfg.aimLine ? 'ON' : 'OFF'); });
@@ -7052,7 +7051,7 @@ setTimeout(() => { try { tr2All(); } catch (e) { } }, 0);
 
 if (V30_REFUND) setTimeout(() => banner('UPGRADES REWORKED', `Heroes now level up by playing · refunded ${V30_REFUND} 🩸`), 1500);
 requestAnimationFrame(frame);
-/*<QA>*/
+
 /* =====================================================================
    QA PANEL (v69) · exists ONLY in QA builds (tools/build_dist.py deletes this whole block from the player build).
    Open: the 🧪 QA button (main menu / pause), or F8. Everything here writes to the QA save (btdqa_*) in the QA build.
@@ -7122,7 +7121,7 @@ const QA = {
   const b = document.createElement('button'); b.id = 'qaBtn'; b.textContent = '🧪 QA'; b.onclick = () => { A.init(); QA.open(); }; document.body.appendChild(b);
   setInterval(() => { b.style.display = (G.state === 'menu' || G.state === 'paused') && !($('qaPanel') && !$('qaPanel').classList.contains('hidden')) ? '' : 'none'; }, 400);
   addEventListener('keydown', e => { if (e.key === 'F8') { e.preventDefault(); const p = $('qaPanel'); if (p && !p.classList.contains('hidden')) QA.close(); else QA.open(); } }); })();
-/*</QA>*/
+
 </script>
 </body>
 </html>
