@@ -1,0 +1,57 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Signing: only when the 4 values below exist (GitHub secrets, see README_ANDROID.md). No keys are ever stored in this repo.
+def ksPath = System.getenv('BTD_KEYSTORE_PATH')
+def hasKey = ksPath && new File(ksPath).exists() &&
+        System.getenv('BTD_KEYSTORE_PASSWORD') && System.getenv('BTD_KEY_ALIAS') && System.getenv('BTD_KEY_PASSWORD')
+
+android {
+    namespace 'com.adebastudio.belowthedead'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.adebastudio.belowthedead'
+        minSdk 24
+        targetSdk 36
+        versionCode 1          // raise by 1 for every upload to Google Play
+        versionName '69.14'
+    }
+
+    if (hasKey) {
+        signingConfigs {
+            release {
+                storeFile file(ksPath)
+                storePassword System.getenv('BTD_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('BTD_KEY_ALIAS')
+                keyPassword System.getenv('BTD_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            debuggable false
+            minifyEnabled false
+            if (hasKey) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+dependencies {
+    // Google Mobile Ads (AdMob) and Google's consent tool (UMP). Free, official Google libraries.
+    implementation 'com.google.android.gms:play-services-ads:25.4.0'
+    implementation 'com.google.android.ump:user-messaging-platform:3.1.0'
+}
