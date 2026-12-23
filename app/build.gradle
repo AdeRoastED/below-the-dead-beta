@@ -16,7 +16,7 @@ android {
         minSdk 24
         targetSdk 36
         versionCode 1          // raise by 1 for every upload to Google Play
-        versionName '69.20'
+        versionName '69.21'
     }
 
     if (hasKey) {

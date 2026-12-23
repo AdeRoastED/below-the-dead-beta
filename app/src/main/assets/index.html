@@ -156,7 +156,8 @@ html[lang=th] #startScreen .btn,html[lang=th] #settingsScreen .btn,html[lang=th]
 html[lang=th] .tile .tl,html[lang=th] .playBig b{font-family:'Noto Sans Thai','Leelawadee UI','Thonburi',sans-serif;letter-spacing:.5px}
 html.bigtext .overlay p,html.bigtext .muted,html.bigtext .statline,html.bigtext .mbtn,html.bigtext .bio,html.bigtext .gnote,html.bigtext .overlay li,html.bigtext #hint,html.bigtext .lcard p,html.bigtext .tile .tl,html.bigtext #banner p{font-size:1.18em!important}html.bigtext .btn{font-size:1.12em}html.bigtext #menuNote{font-size:.85rem}
 #comic{position:fixed;inset:0;z-index:40;background:#050002}#comicCv{position:absolute;inset:0;width:100%;height:100%}#comicSkip{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));font-size:.7rem;padding:5px 12px;z-index:2}#comicTap{position:absolute;bottom:10px;left:0;right:0;text-align:center;font:700 .65rem Barlow,sans-serif;color:#888;letter-spacing:3px;animation:pulse 1s infinite alternate}
-#levelGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;width:min(900px,96vw)!important;gap:8px!important}#levelGrid .lcard{min-height:clamp(78px,27vh,150px);padding:8px 14px}#levelGrid .lcard.soon{min-height:clamp(46px,14vh,80px)}#levelGrid .lcard h3{font-size:clamp(1.15rem,7.5vh,2rem)}#levelGrid .linfo{display:flex;flex-wrap:wrap;gap:4px 14px;font:600 clamp(.72rem,3.8vh,1.05rem) Barlow,sans-serif;color:#fff;text-shadow:1px 1px 0 #000}#levelGrid .linfo span:nth-child(2){color:#ffcc33}#levelGrid .tag{font-size:clamp(.6rem,2.8vh,.8rem)!important}#levelGrid .lcard p{font-size:clamp(.48rem,2.2vh,.66rem)}#levelGrid .tag{font-size:.5rem;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#levelGrid .lstars{position:static;display:block;font-size:clamp(.5rem,2.4vh,.62rem);letter-spacing:1px;margin-top:2px}#levelGrid .ldiff{position:static;display:block;font-size:.5rem}#levelGrid .lcard p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#levelGrid .lcard h3{line-height:1.05;margin-top:12px}#levelScreen h1{font-size:clamp(1.1rem,6vh,2.4rem)!important;margin:0}
+#levelGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;width:min(900px,96vw)!important;gap:8px!important}#levelGrid .lcard{min-height:clamp(78px,27vh,150px);padding:8px 14px}#levelGrid .lcard.soon{min-height:clamp(46px,14vh,80px)}#levelGrid .lcard h3{font-size:clamp(1.15rem,7.5vh,2rem)}#levelGrid .linfo{display:flex;flex-wrap:wrap;gap:4px 14px;font:600 clamp(.72rem,3.8vh,1.05rem) Barlow,sans-serif;color:#fff;text-shadow:1px 1px 0 #000}#levelGrid .linfo span:nth-child(2){color:#ffcc33}#levelGrid .tag{font-size:clamp(.6rem,2.8vh,.8rem)!important}#levelGrid .lcard p{font-size:clamp(.48rem,2.2vh,.66rem)}#levelGrid .tag{font-size:.5rem;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#levelGrid .lstars{position:static;display:block;font-size:clamp(.5rem,2.4vh,.62rem);letter-spacing:1px;margin-top:2px}#levelGrid .ldiff{position:static;display:block;font-size:.5rem}#levelGrid .lcard p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#levelGrid .lcard h3{line-height:1.05;margin-top:12px}#levelScreen{justify-content:flex-start!important}#levelScreen>*{flex-shrink:0}#lvTabs{position:sticky;top:0;z-index:4;padding:6px 0;background:#0a0104;width:100%;display:flex;justify-content:center}#msTabs{position:sticky;top:0;z-index:4;flex-shrink:0}
+#levelScreen h1{font-size:clamp(1.1rem,6vh,2.4rem)!important;margin:0}
 .lcard h3{font-family:'Bebas Neue','Bebas Neue',Impact,sans-serif;font-size:1.2rem;letter-spacing:1px;text-shadow:2px 2px 0 #000}
 .lcard p{font-size:.7rem;color:#ddd;text-shadow:1px 1px 0 #000}
 .lcard .tag{position:absolute;top:7px;right:9px;font-size:.68rem;background:rgba(0,0,0,.6);padding:2px 8px;border-radius:10px}
@@ -616,7 +617,7 @@ html.bigtext .kmm p{font-size:max(10px,clamp(.56rem,2.6vh,.72rem))!important}
 
 <script>
 'use strict';
-const VERSION = 'v69.20'; // bump together with sw.js
+const VERSION = 'v69.21'; // bump together with sw.js
 /* BUILDS (v69): ONE source for every build. tools/build_dist.py writes BUILD = 'qa' or 'player' and, for the player build,
    physically deletes every block between the QA markers (JS: /*<QA>*\/ … /*<\/QA>*\/, HTML: ).
    'dev' (this source file) behaves like QA but keeps the normal player save, so a dev copy can open existing saves. */
@@ -1275,7 +1276,7 @@ function startRun(heroId, mode = 'campaign', levelIdx) { // v40: wait (max 10 s)
   const bossLater = () => { if (!Cfg.vecArt) setTimeout(() => bossSheets(li0).forEach(k => sprLoad(k)), 1500); };
   const chL = LEVELS[li0] && LEVELS[li0].ch && !Cfg.vecArt ? LEVELS[li0].ch : null, gk = chL ? [chL, chL + '_wall'].filter(k => !chImg(k)) : []; // v69.4
   /* v69.17: every picture of the level is loaded AND drawn once (sent to the graphics chip) before play starts, so nothing loads in the middle of a fight */
-  const warm = () => { if (Cfg.vecArt || typeof runNeeds !== 'function') return; for (const k of runNeeds(heroId, li0).concat(bossSheets(li0))) { const S = SPR[k]; if (S && S.img) try { ctx.drawImage(S.img, 0, 0, S.img.width, S.img.height, 0, 0, 2, 2); } catch (e) { } } };
+  const warm = () => { return; if (Cfg.vecArt || typeof runNeeds !== 'function') return; for (const k of runNeeds(heroId, li0).concat(bossSheets(li0))) { const S = SPR[k]; if (S && S.img) try { ctx.drawImage(S.img, 0, 0, S.img.width, S.img.height, 0, 0, 2, 2); } catch (e) { } } };
   if (!need.length && !gk.length) { warm(); return launch(); }
   const w = $('sprWait'); waitBar(0); w.classList.remove('hidden'); sprBackground(); let done = false;
   const go = () => { if (done) return; done = true; w.classList.add('hidden'); waitBar(null); warm(); launch(); bossLater(); };
@@ -5908,7 +5909,7 @@ const SIL = { skin: '#0a0608', shirt: '#0a0608', pants: '#0a0608', boots: '#0a06
 function cSky(c, a, b) { const g = c.createLinearGradient(0, 0, 0, 260); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(0, 0, 400, 260); }
 function cSkyline(c, col, seed, y = 200) { c.fillStyle = col; for (let i = 0; i < 12; i++) { const w = 26 + hash(i + seed) * 40, h = 50 + hash(i * 3 + seed) * 110, x = i * 36 - 10; c.fillRect(x, y - h, w, h + 60); } }
 function cEyes(c, n, seed, y, col = '#ff2a2a') { for (let i = 0; i < n; i++) { const x = 20 + hash(i + seed) * 360, yy = y + hash(i * 7 + seed) * 40; c.fillStyle = col; c.fillRect(x, yy, 4, 2); c.fillRect(x + 8, yy, 4, 2); } }
-function cHuman(c, id, x, y, s, face, pose, sil) { withCtx(c, () => { if (!sil && HEROES[id] && sprOK(id)) { const S = SPR[id].s; drawSpr(id, x, y, s, face || 1, pose === 'raise' ? S.aim[1] : S.idle[0], { noShadow: true, skin: heroSkinId(id) }); return; } const L = sil ? SIL : HEROES[id] ? heroLook(id) : MZ; drawHuman({ x, y, s, facing: face, walk: 0, moving: 0, look: L, pose: pose || 'idle', hairStyle: L.hairStyle }); }); }
+function cHuman(c, id, x, y, s, face, pose, sil) { withCtx(c, () => { if (!id && sprOK('shambler')) { ctx.save(); if (sil) ctx.filter = 'brightness(0.12)'; drawSpr('shambler', x, y, s, face || 1, SPR.shambler.s.walk[Math.abs(Math.round(x / 40)) % SPR.shambler.s.walk.length], { noShadow: true }); ctx.restore(); return; } if (!sil && HEROES[id] && sprOK(id)) { const S = SPR[id].s; drawSpr(id, x, y, s, face || 1, pose === 'raise' ? S.aim[1] : S.idle[0], { noShadow: true, skin: heroSkinId(id) }); return; } const L = sil ? SIL : HEROES[id] ? heroLook(id) : MZ; drawHuman({ x, y, s, facing: face, walk: 0, moving: 0, look: L, pose: pose || 'idle', hairStyle: L.hairStyle }); }); }
 const COMICS = {
   0: [['Day 1. The city fell in one night.', null, c => { cSky(c, '#1a0612', '#5a1418'); c.fillStyle = 'rgba(255,120,40,0.35)'; c.beginPath(); c.arc(300, 200, 120, 0, 7); c.fill(); cSkyline(c, '#0c0608', 3); for (let i = 0; i < 6; i++) { c.fillStyle = `rgba(40,30,30,${0.5 - i * 0.07})`; c.beginPath(); c.arc(300 + i * 12, 150 - i * 25, 20 + i * 8, 0, 7); c.fill(); } }],
       ['', ['Where IS everyone?', 0.62], c => { cSky(c, '#14101a', '#2a1a22'); c.fillStyle = '#2a2030'; c.fillRect(0, 210, 400, 50); c.fillStyle = '#3a3a48'; c.beginPath(); c.roundRect(150, 170, 180, 50, 12); c.fill(); cHuman(c, 'ben', 230, 215, 2.2, 1); cHuman(c, 'maya', 140, 220, 2.2, 1); }],
@@ -5918,7 +5919,7 @@ const COMICS = {
       ['Something big lives down here.', null, c => { cSky(c, '#020304', '#0a1012'); c.strokeStyle = '#1a2224'; c.lineWidth = 6; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(200, 260, 60 + i * 40, Math.PI, 0); c.stroke(); } cEyes(c, 3, 9, 120, '#ffaa00'); c.fillStyle = '#ffaa00'; c.fillRect(185, 150, 10, 5); c.fillRect(205, 150, 10, 5); }]],
   2: [['The Lab. Where it all began.', null, c => { cSky(c, '#081008', '#1a3a20'); c.fillStyle = '#0c140e'; c.fillRect(40, 90, 320, 170); c.fillStyle = '#ffcc00'; c.beginPath(); c.arc(200, 160, 34, 0, 7); c.fill(); c.fillStyle = '#0c140e'; c.font = 'bold 50px sans-serif'; c.textAlign = 'center'; c.fillText('☣', 200, 178); c.textAlign = 'left'; }],
       ['', ['I... used to work here.', 0.55], c => { cSky(c, '#0e1a12', '#20342a'); cHuman(c, 'aris', 200, 240, 3, -1); }],
-      ['Subject Zero is awake.', null, c => { cSky(c, '#030805', '#0a1a10'); c.fillStyle = 'rgba(80,255,140,0.35)'; c.fillRect(140, 40, 120, 200); c.strokeStyle = '#8aa'; c.lineWidth = 4; c.strokeRect(140, 40, 120, 200); cHuman(c, null, 200, 225, 3.2, 1, 'raise', true); c.fillStyle = '#ccff66'; c.fillRect(186, 98, 7, 4); c.fillRect(203, 98, 7, 4); c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(150, 60); c.lineTo(175, 90); c.lineTo(160, 120); c.stroke(); }]],
+      ['Subject Zero is awake.', null, c => { cSky(c, '#030805', '#0a1a10'); c.fillStyle = 'rgba(80,255,140,0.35)'; c.fillRect(140, 40, 120, 200); c.strokeStyle = '#8aa'; c.lineWidth = 4; c.strokeRect(140, 40, 120, 200); cHuman(c, null, 200, 225, 3.2, 1, 'raise', true); c.fillStyle = '#ccff66'; c.fillRect(208, 70, 7, 4); c.fillRect(225, 70, 7, 4); c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(150, 60); c.lineTo(175, 90); c.lineTo(160, 120); c.stroke(); }]],
   3: [['Below the city. Below the dead.', null, c => { cSky(c, '#08040e', '#1e1030'); c.fillStyle = '#140c1c'; c.beginPath(); c.moveTo(80, 260); c.lineTo(80, 110); c.arc(200, 110, 120, Math.PI, 0); c.lineTo(320, 260); c.fill(); c.fillStyle = '#000'; c.beginPath(); c.moveTo(140, 260); c.lineTo(140, 150); c.arc(200, 150, 60, Math.PI, 0); c.lineTo(260, 260); c.fill(); cEyes(c, 8, 21, 170, '#bb55ff'); }],
       ['', ['WELCOME, LIVING ONES.', 0.5], c => { cSky(c, '#06020a', '#200c30'); c.fillStyle = 'rgba(180,80,255,0.3)'; c.beginPath(); c.arc(200, 140, 110, 0, 7); c.fill(); withCtx(c, () => drawHuman({ x: 200, y: 235, s: 3, facing: -1, walk: 0, moving: 0, look: { skin: '#9a9aa8', shirt: '#2a1440', pants: '#2a1440', boots: '#111', hair: '#ddd', hairStyle: 'long' }, robe: true, pose: 'raise' })); c.fillStyle = '#88ff99'; c.fillRect(190, 112, 6, 4); c.fillRect(206, 112, 6, 4); }],
       ['Together. Tonight we end this.', null, c => { cSky(c, '#0a0610', '#2a1428'); HERO_ORDER.forEach((h, i) => cHuman(c, h, 60 + i * (290 / Math.max(1, HERO_ORDER.length - 1)), 238, 2.1, 1)); }]],
@@ -6859,7 +6860,7 @@ document.addEventListener('freeze', goSleep); document.addEventListener('resume'
 /* ---------- 10. LOOP ---------- */
 function checkOrientation() { const portrait = isTouch && innerHeight > innerWidth; document.body.classList.toggle('portrait', portrait); if (portrait) pauseGame(); }
 function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, Cfg.dprCap || 2, Math.max(1, Math.sqrt(2.3e6 / (innerWidth * innerHeight)))); SW = innerWidth; SH = innerHeight;
+  DPR = Math.min(window.devicePixelRatio || 1, Cfg.dprCap || 2, Math.max(1, Math.sqrt(1.3e6 / (innerWidth * innerHeight)))); SW = innerWidth; SH = innerHeight;
   canvas.width = Math.round(SW * DPR); canvas.height = Math.round(SH * DPR); canvas.style.width = SW + 'px'; canvas.style.height = SH + 'px';
   SCALE = SH / VIEW_H; VW = SW / SCALE;
   LQ = Cfg.hq ? 0.5 : 0.33; lightC.width = Math.ceil(VW * LQ) + 2; lightC.height = Math.ceil(VIEW_H * LQ) + 2;
@@ -6880,10 +6881,10 @@ function qDown(hard) { const cap = Cfg.dprCap || 2; Perf.lastDown = performance.
   else if (Cfg.hq) { qPush('hq'); Cfg.hq = false; saveCfg(); resize(); hintMsg('⚡ Fast mode: high-quality graphics off (Settings to turn back on)'); } }
 function qUp() { const st = (Cfg.autoSteps || []).pop(); if (!st) return; Cfg[st.k] = st.v; if (st.k === 'lite') G.lite = !!st.v; saveCfg(); resize(); hintMsg('✨ Graphics back up: your phone has room'); }
 function perfWatch(dt) {
-  if (G.state !== 'play' || document.hidden) { Perf.sum = Perf.n = Perf.work = 0; Perf.warm = 0; return; }
-  if (++Perf.warm < 120) return; Perf.sum += dt; Perf.n++;
-  if (Perf.n >= 150) { const avg = Perf.sum / Perf.n, work = Perf.work / Perf.n; Perf.sum = Perf.n = Perf.work = 0;
-    if (avg > 21.5) { Perf.good = 0; if (++Perf.slow >= 2) { Perf.slow = 0; if (Perf.lastUp && performance.now() - Perf.lastUp < 30000) Perf.upNeed = Math.min(12, Perf.upNeed * 2); qDown(avg > 33); } }
+  if ((G.state !== 'play' && G.state !== 'menu') || document.hidden) { Perf.sum = Perf.n = Perf.work = 0; Perf.warm = 0; return; }
+  if (++Perf.warm < 30) return; Perf.sum += dt; Perf.n++;
+  if (Perf.n >= 150 || (Perf.n >= 20 && Perf.sum > 3000)) { const avg = Perf.sum / Perf.n, work = Perf.work / Perf.n; Perf.sum = Perf.n = Perf.work = 0;
+    if (avg > 21.5) { Perf.good = 0; if (++Perf.slow >= (avg > 33 ? 1 : 2)) { Perf.slow = 0; if (Perf.lastUp && performance.now() - Perf.lastUp < 30000) Perf.upNeed = Math.min(12, Perf.upNeed * 2); qDown(avg > 33); } }
     else { Perf.slow = 0; if (avg < 18 && work < 7 && (Cfg.autoSteps || []).length && performance.now() - Perf.lastDown > 20000) { if (++Perf.good >= Perf.upNeed) { Perf.good = 0; Perf.lastUp = performance.now(); qUp(); } } else Perf.good = 0; } }
 }
 let wakeLock = null;
@@ -6976,13 +6977,13 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 function frameBody(now) {
-  let dt = now - last; last = now; if (dt > 100) dt = 100; G.fps = (G.fps || 60) * 0.95 + (1000 / Math.max(1, dt)) * 0.05;
+  let dt = now - last; last = now; if (dt > 200) dt = 200; G.fps = (G.fps || 60) * 0.95 + (1000 / Math.max(1, dt)) * 0.05;
   perfWatch(dt); { const tv = !!(G.story && G.story.hint && (G.state === 'play' || G.state === 'tutwait')); if (tv !== G.tutVis) { G.tutVis = tv; $('tut').classList.toggle('hidden', !tv); } } if (G.state === 'play' && !wakeLock && G.time % 300 === 1) keepAwake(true); else if (G.state !== 'play' && G.state !== 'dying' && wakeLock && G.state !== 'paused') keepAwake(false);
   if (G.tutWait && G.state === 'play') tutUnfocus(); if (G.tutWait && !player) tutUnfocus();
   if (G.tutWait && ((G.tutWait.n = (G.tutWait.n || 0) + 1) % 8 === 0 || !G.tutWait.m)) tutHoleTick(); // v65
   mouseAim(); tutPadPoll(); padPoll(); keyHudTick();
   if (G.slowmo > 0) G.slowmo--; G.zoomV = (G.zoomV || 1) + (((G.slowmo > 0 ? 1.14 : 1)) - (G.zoomV || 1)) * 0.08;
-  if (G.state === 'play' || G.state === 'dying') { acc += dt * (G.slowmo > 0 ? 0.32 : 1) * (Cfg.slow ? RELAX : 1); if (Cfg.slow && G.state === 'play') G.relaxUsed = true; let n = 0; while (acc >= STEP && n < 6) { safeStep(); acc -= STEP; n++; } if (n === 6) acc = 0; } else acc = 0;
+  if (G.state === 'play' || G.state === 'dying') { acc += dt * (G.slowmo > 0 ? 0.32 : 1) * (Cfg.slow ? RELAX : 1); if (Cfg.slow && G.state === 'play') G.relaxUsed = true; let n = 0; while (acc >= STEP && n < 12) { safeStep(); acc -= STEP; n++; } if (n === 12) acc = 0; } else acc = 0;
   try { render(); drawHeroPreviews(); renderMovie(); } catch (e) { if (G.time % 300 === 0) logErr('render: ' + ((e && e.message) || e)); console.error(e); }
 }
 document.addEventListener('pointerdown', () => { A.init(); if (G.state === 'menu' && !Music.on) Music.play('menu'); }, { once: true });
