@@ -12,8 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <title>Below the Dead</title>
-<!--<GFONTS>--><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Bebas+Neue&family=Creepster&family=Special+Elite&display=swap" rel="stylesheet"><!--</GFONTS>-->
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 html,body{height:100%;background:#050002;overflow:hidden;font-family:'Bebas Neue',Impact,'Arial Black',sans-serif;color:#fff;touch-action:none;overscroll-behavior:none}
@@ -464,16 +463,7 @@ html.bigtext .kmm p{font-size:max(10px,clamp(.56rem,2.6vh,.72rem))!important}
   <div class="btns"><button class="btn" id="shopBack">BACK</button></div>
 </div>
 
-<!--<QA>--><div id="buyScreen" class="overlay solid hidden">
-  <h1 style="font-size:clamp(1.4rem,7vh,2.6rem);color:#ffcc33">STORE</h1>
-  <div class="panel" style="text-align:center">
-    <div class="statline" id="buyTitle"></div>
-    <p class="muted" style="margin:6px 0">Store placeholder: the App Store / Google Play payment sheet opens here in the app version.</p>
-    <div class="statline"><b id="buyPrice"></b></div>
-  </div>
-  <div class="btns"><button class="btn green" id="buyConfirm">CONFIRM PURCHASE</button><button class="btn sec" id="buyCancel">CANCEL</button></div>
-</div>
-<!--</QA>-->
+
 
 <div id="settingsScreen" class="overlay hidden">
   <div style="display:flex;align-items:baseline;gap:10px;justify-content:center"><h1 style="font-size:clamp(1.3rem,7vh,2.6rem)" id="lgSetTitle">SETTINGS</h1><span id="verTxt" style="font:700 .65rem Barlow,sans-serif;color:#888;letter-spacing:1px"></span></div>
@@ -490,7 +480,7 @@ html.bigtext .kmm p{font-size:max(10px,clamp(.56rem,2.6vh,.72rem))!important}
     <div class="setRow"><label for="cfgGore">Blood &amp; gore</label><input type="checkbox" id="cfgGore"></div>
     <div class="setRow"><label for="cfgAim">Aim line (red dotted line)</label><input type="checkbox" id="cfgAim"></div>
     <div class="setRow"><label for="cfgVib">Vibration</label><input type="checkbox" id="cfgVib"></div>
-    <!--<QA>--><div class="setRow hidden" id="testRow"><label for="cfgTest">🧪 Test mode <span style="font-size:.7rem;color:#999">(unlock all levels to try them)</span></label><input type="checkbox" id="cfgTest"></div><!--</QA>-->
+    
     <div class="setRow"><label for="cfgHQ">High-quality graphics <span style="font-size:.7rem;color:#999">(turn off on older phones)</span></label><input type="checkbox" id="cfgHQ"></div>
     <div class="setRow"><label for="cfgFast">⚡ Fast mode <span style="font-size:.7rem;color:#999">(lower resolution + fewer particles, for older phones; turns on by itself if the game is slow)</span></label><input type="checkbox" id="cfgFast"></div>
     <div class="setRow"><label for="cfgBig">Bigger text</label><input type="checkbox" id="cfgBig"></div>
@@ -518,10 +508,10 @@ html.bigtext .kmm p{font-size:max(10px,clamp(.56rem,2.6vh,.72rem))!important}
   <div class="pgrid">
     <button class="btn" id="resumeBtn">RESUME</button>
     <button class="btn sec" id="pauseAuto">🎯 AUTO-AIM: OFF</button>
-    <button class="btn sec" id="pauseAim">AIM LINE: ON</button><button class="btn sec" id="pauseSlow">🐢 RELAXED SPEED: OFF</button><button class="btn sec" id="pauseClean">🧹 CLEAN SCREEN: OFF</button><!--<QA>--><button class="btn sec hidden" id="pauseCk">🧱 TEST · BLOCKS: ON</button><!--</QA>-->
+    <button class="btn sec" id="pauseAim">AIM LINE: ON</button><button class="btn sec" id="pauseSlow">🐢 RELAXED SPEED: OFF</button><button class="btn sec" id="pauseClean">🧹 CLEAN SCREEN: OFF</button>
     <button class="btn sec" id="pauseSet">⚙ SETTINGS</button>
     <button class="btn sec" id="pausePhoto">📸 PHOTO MODE</button>
-    <!--<QA>--><button class="btn sec hidden" id="pauseCrowd">🧟 STORE SHOT: CROWD + GOD MODE</button><!--</QA>-->
+    
     <button class="btn sec" id="restartBtn">RESTART LEVEL</button>
     <button class="btn sec" id="quitBtn">QUIT TO MENU</button>
   </div>
@@ -612,11 +602,7 @@ html.bigtext .kmm p{font-size:max(10px,clamp(.56rem,2.6vh,.72rem))!important}
   </div>
 </div>
 
-<!--<QA>--><div id="adScreen" class="overlay solid hidden">
-  <div id="adBox"><div style="font-size:.8rem;letter-spacing:2px">ADVERTISEMENT</div><div id="adCount">3</div><div style="font-size:.8rem">Ad placeholder · your rewarded ad plays here</div></div>
-  <p class="muted">Reward: revive with 60% health</p>
-</div>
-<!--</QA>-->
+
 
 <div id="completeScreen" class="overlay hidden">
   <h1 style="color:#33ff77;text-shadow:0 0 25px #0a4,4px 4px 0 #000">LEVEL CLEARED</h1>
@@ -634,9 +620,9 @@ html.bigtext .kmm p{font-size:max(10px,clamp(.56rem,2.6vh,.72rem))!important}
 'use strict';
 const VERSION = 'v70.6'; // bump together with sw.js
 /* BUILDS (v69): ONE source for every build. tools/build_dist.py writes BUILD = 'qa' or 'player' and, for the player build,
-   physically deletes every block between the QA markers (JS: /*<QA>*\/ … /*<\/QA>*\/, HTML: <!--<QA>--> … <!--</QA>-->).
+   physically deletes every block between the QA markers (JS: /*<QA>*\/ … /*<\/QA>*\/, HTML: ).
    'dev' (this source file) behaves like QA but keeps the normal player save, so a dev copy can open existing saves. */
-const BUILD = 'dev';
+const BUILD = 'player';
 const IS_QA = BUILD !== 'player';           // QA panel, unlock-all, FPS, test switches
 const MONEY = IS_QA;
 const NATIVE_ADS = (() => { try { return !!(window.BTDNative && window.BTDNative.showRewarded); } catch (e) { return false; } })();   // v69.6: Google AdMob in the Android app
@@ -5677,7 +5663,7 @@ on('expBtn', () => { saveGame(); const c = scCode(Save); codeBox('💾 YOUR SAVE
 { const bk = store.get(SAVE_KEY + '_bak', null), r = $('rstBtn'); if (r) { r.classList.toggle('hidden', !(bk && bk.s)); r.onclick = () => { const b = store.get(SAVE_KEY + '_bak', null); if (!b || !b.s) return; SFX.click(); const d = new Date(b.t), when = d.toLocaleDateString() + ' ' + d.toTimeString().slice(0, 5);
   codeBox('↩️ RESTORE PREVIOUS SAVE', '', true, '↩️ RESTORE', () => { saveGame(); const cur = store.get(SAVE_KEY, Save); if (store.set(SAVE_KEY, b.s) && store.set(SAVE_KEY + '_bak', { t: Date.now(), s: cur })) { $('cbMsg').textContent = '✅ Restored! Restarting...'; setTimeout(() => location.reload(), 700); } else { SFX.buzz(); $('cbMsg').textContent = '❌ Could not restore (storage full or blocked).'; } }, `Go back to your progress from before the last import (${when}). The progress you have now becomes the backup, so you can switch back.`); $('cbTxt').style.display = 'none'; }; } }
 on('impBtn', () => codeBox('💾 IMPORT SAVE', '', false, '✅ LOAD', v => { const o = scRead(v); if (!o) { SFX.buzz(); $('cbMsg').textContent = '❌ That code is not valid. Check you copied all of it.'; return; } saveGame(); if (!store.set(SAVE_KEY + '_bak', { t: Date.now(), s: store.get(SAVE_KEY, Save) })) { SFX.buzz(); $('cbMsg').textContent = '❌ Could not keep a backup of your current progress, so nothing was replaced. Free some space and try again.'; return; } if (!store.set(SAVE_KEY, o)) { SFX.buzz(); $('cbMsg').textContent = '❌ Could not save. Your progress was not changed.'; return; } $('cbMsg').textContent = '✅ Loaded! Restarting...'; setTimeout(() => location.reload(), 700); }));
-/*<QA>*/{ let n = 0, tm = 0; const t = $('lgSetTitle'); if (Cfg.test) $('testRow').classList.remove('hidden'); if (t) t.addEventListener('click', () => { clearTimeout(tm); tm = setTimeout(() => n = 0, 1500); if (++n >= 7) { n = 0; $('testRow').classList.remove('hidden'); SFX.heal(); } }); }/*</QA>*/
+
 }
 function installNudge() {
   const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -6374,7 +6360,7 @@ let adWait = null; window.__btdAd = (r) => { const cb = adWait; adWait = null; G
 function showRewardedAd(onReward) { if (!ADS) return; if (Save.vip) { onReward(); return; }
   if (NATIVE_ADS) { if (adWait) return; adWait = onReward; let ok = false; try { ok = window.BTDNative.showRewarded(); } catch (e) { } if (!ok) window.__btdAd('noad'); return; }
   if (!$('adScreen')) return;
-  /*<QA>*/ { const r = Cfg.qaAd || 'ok'; if (r !== 'ok') { banner(r === 'fail' ? '📺 AD FAILED TO LOAD' : '📺 AD CLOSED EARLY', 'No reward (simulated)'); SFX.buzz(); return; } } /*</QA>*/ showOnly('adScreen'); let n = 3; $('adCount').textContent = n; const iv = setInterval(() => { n--; $('adCount').textContent = n; if (n <= 0) { clearInterval(iv); onReward(); } }, 1000); }
+   showOnly('adScreen'); let n = 3; $('adCount').textContent = n; const iv = setInterval(() => { n--; $('adCount').textContent = n; if (n <= 0) { clearInterval(iv); onReward(); } }, 1000); }
 function revive() {
   if (G.revived) return;   // v69.6: G.revived is set only when the ad actually grants the revive (no ad / closed early = still available)
   showRewardedAd(() => {
@@ -6771,7 +6757,7 @@ on('photoSnap', () => { const cv = $('game'), c = document.createElement('canvas
     try { if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: 'Below the Dead' }).catch(() => {}); return; } } catch (e) { }
     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); banner('📸 PICTURE SAVED', 'Check your downloads'); }, 'image/png'); });
 /* v42: STORE SHOTS (test mode only): a crowd around the hero + god mode, then use photo mode */
-/*<QA>*/on('pauseCrowd', () => { if (!player || !Cfg.test) return; G.god = true; player.hp = player.max; for (let k = 0; k < 22; k++) { const a = k / 22 * Math.PI * 2, r = 130 + (k % 3) * 45; spawnEnemy(['shambler', 'sprinter', 'puker', 'armored', 'bloater'][k % 5], player.x + Math.cos(a) * r * 1.4, clamp(player.y + Math.sin(a) * r * 0.7, G.L.TOP + 20, G.L.BOT - 10), {}); } banner('🎬 STORE SHOT', 'Crowd ready · god mode on · resume, then pause → 📸'); });/*</QA>*/
+
 function zoomBtns() { const z = ZOOMS.indexOf(gZoom()); $('zoomBtns').innerHTML = ['NORMAL', 'CLOSE', 'CLOSER'].map((n, i) => `<button class="btn ${i === z ? 'gold' : 'sec'}" data-z="${i}" style="font-size:.7rem;padding:4px 9px;margin-left:3px">${n}</button>`).join(''); $('zoomBtns').querySelectorAll('button').forEach(b => b.onclick = () => { SFX.click(); Cfg.zoomI = +b.dataset.z; saveCfg(); zoomBtns(); }); }
 on('cfgFast', () => { const on = $('cfgFast').checked; Cfg.autoSteps = []; Cfg.lite = on; G.lite = on; Cfg.dprCap = on ? 1 : 2; saveCfg(); resize(); });
 on('tutTile', () => { SFX.click(); window.replayTut = true; pendingMode = 'campaign'; pendingLevel = 0; pendingSub = 0; G.hero = 'maya'; showOnly(null); startRun('maya', 'campaign', 0); });
@@ -6801,12 +6787,12 @@ function labRemind() {
 }
 on('heroGo', () => { if (labRemind()) return; showOnly(null); startRun(G.hero, pendingMode, pendingLevel); });
 on('shopBack', () => { if (shopReturn === 'completeScreen') showOnly('completeScreen'); else { refreshMenu(); showOnly('startScreen'); } });
-on('buyConfirm', () => { const cb = buyCb; buyCb = null; /*<QA>*/ { const r = Cfg.qaBuy || 'ok'; if (r !== 'ok') { openShop(); banner(r === 'fail' ? '💳 PAYMENT FAILED' : '💳 PURCHASE CANCELLED', 'Nothing was charged (simulated)'); SFX.buzz(); return; } } /*</QA>*/ if (cb) cb(); });
+on('buyConfirm', () => { const cb = buyCb; buyCb = null;  if (cb) cb(); });
 on('buyCancel', () => openShop());
 on('resumeBtn', resumeGame);
 on('pauseAuto', toggleAuto);
 on('pauseSlow', () => { Cfg.slow = !Cfg.slow; saveCfg(); slowTxt(); });
-/*<QA>*/on('pauseCk', () => { CK.off = !CK.off; CK.map.clear(); Perf.sum = Perf.n = 0; G.fps = 60; slowTxt(); }); // v62 test build: compare the floor/wall blocks on and off (all chapters)/*</QA>*/
+
 on('pauseClean', () => { Cfg.clean = !Cfg.clean; saveCfg(); slowTxt(); if (Cfg.clean) { texts.length = 0; $('hint').classList.add('hidden'); $('combo').classList.remove('show'); } });
 on('cfgSlow', () => { Cfg.slow = $('cfgSlow').checked; saveCfg(); slowTxt(); });
 on('pauseAim', () => { Cfg.aimLine = !Cfg.aimLine; saveCfg(); $('pauseAim').textContent = 'AIM LINE: ' + (Cfg.aimLine ? 'ON' : 'OFF'); });
@@ -7137,77 +7123,7 @@ setTimeout(() => { try { tr2All(); } catch (e) { } }, 0);
 
 if (V30_REFUND) setTimeout(() => banner('UPGRADES REWORKED', `Heroes now level up by playing · refunded ${V30_REFUND} 🩸`), 1500);
 requestAnimationFrame(frame);
-/*<QA>*/
-/* =====================================================================
-   QA PANEL (v69) · exists ONLY in QA builds (tools/build_dist.py deletes this whole block from the player build).
-   Open: the 🧪 QA button (main menu / pause), or F8. Everything here writes to the QA save (btdqa_*) in the QA build.
-   ===================================================================== */
-const QA = {
-  ad: () => Cfg.qaAd || 'ok', buy: () => Cfg.qaBuy || 'ok',
-  set(k, v) { Cfg[k] = v; saveCfg(); },
-  xpFor(lv) { let x = 0; for (let l = 1; l < lv; l++) x += TUNE.hero.need(l); return x; },
-  heroLv(lv) { for (const h of HERO_IDS) Save.hxp[h] = QA.xpFor(Math.min(TUNE.hero.maxLv, lv)); saveGame(); },
-  clearUpTo(n) { for (const d of [0, 1, 2]) { Save.prog[d] = Save.prog[d] || { subs: {}, cleared: {} }; for (let i = 0; i < LEVELS.length; i++) { if (i < n) { Save.prog[d].subs[i] = NST; Save.prog[d].cleared[i] = true; } } } useDiffProg(); Save.tut2 = true; saveGame(); },
-  maxAll() { UPGRADES.forEach(u => Save.up[u.id] = u.max); BASE_UP.forEach(u => Save.base[u.id] = u.max); Save.lab = Save.lab || {}; LAB_RES.forEach(r => Save.lab[r[0]] = r[4]); WPN_ORDER.forEach(w => Save.weapons[w] = true); Save.kitchen = true; Save.rocco = true; Save.cats = TUNE.cat.max; Save.leo = true; syncLeo(); saveGame(); },
-  preset(p) {
-    if (p === 'new') { if (!confirm('Erase the QA save and start as a brand-new player?')) return; localStorage.removeItem(SKEY('btd_save')); localStorage.removeItem(SKEY('btd_clips')); location.reload(); return; }
-    if (p === 'mid') { QA.clearUpTo(4); QA.heroLv(15); Save.blood = Math.max(Save.blood, 20000); Save.dark = Math.max(Save.dark || 0, 30); }
-    if (p === 'end') { QA.clearUpTo(8); QA.heroLv(30); QA.maxAll(); Save.blood = 999999; Save.dark = 999; for (const h of HERO_IDS) bpOf(h).pts += 24; }
-    saveGame(); QA.msg('Preset "' + p + '" applied'); refreshMenu();
-  },
-  msg(t) { const m = $('qaMsg'); if (m) m.textContent = '✓ ' + t + ' · ' + new Date().toLocaleTimeString(); },
-  start(mode) {
-    const li = +$('qaCh').value, sub = +$('qaSt').value, hero = $('qaHero').value; Save.diff = +$('qaDiff').value; useDiffProg(); saveGame(); Save.food = Math.max(Save.food || 0, FOOD.max); G.qaGod = $('qaGod').checked;
-    QA.close(); goMenu();
-    if (mode === 'bonus') { const id = $('qaBonus').value, B = bonusDef(id); pendingMode = 'bonus'; pendingBonus = id; pendingLevel = B ? (B.lvl !== undefined ? B.lvl : li) : li; startRun(hero, 'bonus', pendingLevel); }
-    else if (mode === 'defense') { pendingMode = 'defense'; pendingLevel = li; startRun(hero, 'defense', li); }
-    else { pendingMode = 'campaign'; pendingLevel = li; pendingSub = sub; startRun(hero, 'campaign', li); }
-  },
-  boss() { if (!player || !G.L) { QA.msg('Start a campaign stage first'); return; } QA.close(); G.gate = G.gates.length; obstacles = obstacles.filter(o => !o.gateR); player.x = G.L.ARENA + 200; G.cam.x = player.x - VW / 2; for (const z of enemies) z.dead = true; G.phase = 'boss'; startBoss(); G.state = 'play'; },
-  win() { if (!player) return; QA.close(); G.state = 'play'; levelComplete(); },
-  lose() { if (!player) return; QA.close(); G.state = 'play'; G.god = false; player.hp = 0; hurtPlayer(99999, player.x, player.y, 1); },
-  bg(sec) { QA.close(); const fake = v => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => v }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v ? 'hidden' : 'visible' }); document.dispatchEvent(new Event('visibilitychange')); };
-    fake(true); window.dispatchEvent(new Event('pagehide')); setTimeout(() => { fake(false); window.dispatchEvent(new Event('pageshow')); }, sec * 1000); },
-  kill() { if (!confirm('Simulate the app being killed now (no save, instant reload)?')) return; window.onbeforeunload = null; location.reload(); },
-  open() {
-    let p = $('qaPanel'); if (!p) { p = document.createElement('div'); p.id = 'qaPanel'; document.body.appendChild(p); }
-    const opt = (arr, sel) => arr.map(([v, t]) => `<option value="${v}"${String(v) === String(sel) ? ' selected' : ''}>${t}</option>`).join('');
-    const ch = G.L ? LEVELS.indexOf(G.L) : (pendingLevel || 0), bon = [...BONUS, ...SPEEDRUNS].map(B => [B.id, (B.icon || '') + ' ' + (B.name || B.id)]);
-    const rel = RELEASE.chapters.map(i => `${i + 1}: ${CH_DATES[i] || 'coming soon'} ${relOpen(i) ? '✅' : '🔒'}`).join(' · ');
-    p.innerHTML = `<div class="qaIn"><div class="qaHead"><b>🧪 QA PANEL · ${VERSION} · build ${BUILD}</b><button id="qaX">✕</button></div><div id="qaMsg" class="qaMsg">QA save: ${SKEY('btd_save')} · caches: ${BUILD === 'qa' ? 'btdqa-*' : 'btd-*'}</div>
-      <h4>▶ Jump to</h4><div class="qaRow">Chapter <select id="qaCh">${opt(LEVELS.map((L, i) => [i, (i + 1) + '. ' + L.name]), Math.max(0, ch))}</select> Stage <select id="qaSt">${opt(STAGES.map((S, k) => [k, 'stage ' + (k + 1) + (k === LAST ? ' 👑 boss' : '')]), pendingSub === undefined ? 0 : pendingSub)}</select>
-        Hero <select id="qaHero">${opt(HERO_IDS.map(h => [h, HEROES[h].name]), G.hero || Save.lastHero || 'maya')}</select> Difficulty <select id="qaDiff">${opt(DIFFS.map((D, i) => [i, D.name]), Save.diff || 0)}</select> <label><input type="checkbox" id="qaGod"${G.qaGod ? ' checked' : ''}> god mode</label></div>
-      <div class="qaRow"><button data-q="start">▶ PLAY STAGE</button><button data-q="defense">🏠 DEFENCE</button> Extra <select id="qaBonus">${opt(bon, pendingBonus || 'laststand')}</select><button data-q="bonus">▶ EXTRA / SPEEDRUN</button><button data-q="tut">🎓 TUTORIAL</button></div>
-      <div class="qaRow">In a run: <button data-q="boss">👑 BOSS NOW</button><button data-q="win">🏁 WIN STAGE</button><button data-q="lose">☠ DIE</button><button data-q="heal">❤ FULL HP</button><button data-q="ult">☠ ULT READY</button><button data-q="spc">⚡ SPECIAL READY</button></div>
-      <h4>📖 Story scenes</h4><div class="qaRow">${Object.keys(COMICS).map(k => `<button data-comic="${k}">${k}</button>`).join('')}</div>
-      <h4>💾 Progression (QA save)</h4><div class="qaRow"><button data-q="pNew">🆕 NEW PLAYER</button><button data-q="pMid">📗 MID GAME (ch 1-4 done, Lv 15)</button><button data-q="pEnd">📕 ENDGAME (all done, max)</button><button data-q="maxAll">⬆ MAX UPGRADES/LAB/WEAPONS</button></div>
-      <div class="qaRow">Blood <input id="qaBlood" type="number" value="${Save.blood}" style="width:90px"> Dark <input id="qaDark" type="number" value="${Save.dark || 0}" style="width:60px"> Food <input id="qaFood" type="number" value="${foodNow()}" style="width:50px"> Hero Lv <input id="qaHlv" type="number" value="${heroLv(Save.lastHero || 'maya')}" min="1" max="${TUNE.hero.maxLv}" style="width:50px"> Clear chapters <input id="qaClr" type="number" value="0" min="0" max="8" style="width:44px"> Boss pts +<input id="qaBp" type="number" value="0" style="width:44px"> <button data-q="apply">✓ APPLY</button></div>
-      <h4>🔓 Access & release schedule</h4><div class="qaRow"><label><input type="checkbox" id="qaAll"${UNLOCK_ALL ? ' checked' : ''}> unlock everything (reloads)</label> <label><input type="checkbox" id="qaTest"${Cfg.test ? ' checked' : ''}> test mode (no food cost, all menus)</label></div>
-      <div class="qaRow">Chapter 5 release date <input id="qaRel" type="date" value="${Cfg.qaRelStart || ''}"> Simulate +days <input id="qaDays" type="number" value="${Cfg.qaDays || 0}" style="width:60px"> <button data-q="rel">✓ SET</button></div><div class="qaRow" style="opacity:.8">${rel} · server time ${relNow() ? new Date(relNow()).toISOString().slice(0, 10) : 'unknown (offline)'}</div>
-      <h4>💰 Simulated ads & purchases (QA only, never real)</h4><div class="qaRow">Next ads: <select id="qaAd">${opt([['ok', '✅ reward'], ['fail', '❌ fails to load'], ['cancel', '✋ closed early']], QA.ad())}</select> Purchases: <select id="qaBuy">${opt([['ok', '✅ paid'], ['fail', '❌ payment failed'], ['cancel', '✋ cancelled']], QA.buy())}</select> <label><input type="checkbox" id="qaVip"${Save.vip ? ' checked' : ''}> owns No Ads</label> <label><input type="checkbox" id="qaAllCh"${Save.allCh ? ' checked' : ''}> owns All Chapters</label> <button data-q="money">✓ SET</button></div>
-      <h4>⏸ Interruptions</h4><div class="qaRow"><button data-q="bg3">📴 BACKGROUND 3 s</button><button data-q="bg30">📴 BACKGROUND 30 s</button><button data-q="kill">💥 KILL APP NOW</button><button data-q="report">🐞 BUG REPORT</button></div></div>`;
-    p.classList.remove('hidden'); p.onclick = e => { const b = e.target.closest('button'); if (!b) return; SFX.click(); const q = b.dataset.q, cm = b.dataset.comic;
-      if (cm !== undefined) { QA.close(); playComic(isNaN(+cm) ? cm : +cm, () => { }); return; }
-      if (q === 'start') QA.start('campaign'); else if (q === 'defense') QA.start('defense'); else if (q === 'bonus') QA.start('bonus');
-      else if (q === 'tut') { QA.close(); goMenu(); window.replayTut = true; Save.diff = +$('qaDiff').value; useDiffProg(); pendingMode = 'campaign'; pendingLevel = 0; pendingSub = 0; startRun($('qaHero').value, 'campaign', 0); }
-      else if (q === 'boss') QA.boss(); else if (q === 'win') QA.win(); else if (q === 'lose') QA.lose();
-      else if (q === 'heal') { if (player) player.hp = player.max; QA.msg('healed'); } else if (q === 'ult') { if (player) player.ultC = player.ultMax; QA.msg('ultimate ready'); } else if (q === 'spc') { if (player) player.spc = player.spcMax; QA.msg('special ready'); }
-      else if (q === 'pNew') QA.preset('new'); else if (q === 'pMid') QA.preset('mid'); else if (q === 'pEnd') QA.preset('end'); else if (q === 'maxAll') { QA.maxAll(); QA.msg('everything maxed'); }
-      else if (q === 'apply') { Save.blood = Math.max(0, Math.round(+$('qaBlood').value || 0)); Save.dark = Math.max(0, Math.round(+$('qaDark').value || 0)); Save.food = Math.max(0, Math.min(FOOD.extraMax, Math.round(+$('qaFood').value || 0))); Save.foodT = Date.now(); QA.heroLv(Math.max(1, +$('qaHlv').value || 1)); const c = +$('qaClr').value || 0; if (c > 0) QA.clearUpTo(c); const bp = +$('qaBp').value || 0; if (bp) for (const h of HERO_IDS) bpOf(h).pts = Math.max(0, bpOf(h).pts + bp); saveGame(); refreshMenu(); QA.msg('applied'); }
-      else if (q === 'rel') { QA.set('qaRelStart', $('qaRel').value || null); QA.set('qaDays', +$('qaDays').value || 0); QA.set('test', $('qaTest').checked); const all = $('qaAll').checked; if (all !== UNLOCK_ALL) { QA.set('qaAll', all); location.reload(); return; } refreshMenu(); QA.open(); QA.msg('release schedule set'); }
-      else if (q === 'money') { QA.set('qaAd', $('qaAd').value); QA.set('qaBuy', $('qaBuy').value); Save.vip = $('qaVip').checked; Save.allCh = $('qaAllCh').checked; saveGame(); QA.msg('ads/purchases set'); }
-      else if (q === 'bg3') QA.bg(3); else if (q === 'bg30') QA.bg(30); else if (q === 'kill') QA.kill(); else if (q === 'report') { QA.close(); openBugReport(); }
-      else if (b.id === 'qaX') QA.close(); };
-    ['qaAll', 'qaTest'].forEach(id => { const el = $(id); if (el) el.onchange = () => { if (id === 'qaTest') { QA.set('test', el.checked); syncLeo(); refreshMenu(); QA.msg('test mode ' + (el.checked ? 'on' : 'off')); } else { QA.set('qaAll', el.checked); location.reload(); } }; });
-    if (G.state === 'play') { G.qaWas = 'play'; G.state = 'paused'; }
-  },
-  close() { const p = $('qaPanel'); if (p) p.classList.add('hidden'); if (G.qaWas === 'play' && G.state === 'paused' && player) { G.state = 'play'; last = performance.now(); } G.qaWas = null; }
-};
-(() => { const st = document.createElement('style'); st.textContent = '#qaPanel{position:fixed;inset:0;z-index:95;background:rgba(5,0,2,.94);overflow:auto;font:12px Barlow,sans-serif;color:#eee}#qaPanel.hidden{display:none}#qaPanel .qaIn{padding:8px 12px 40px}#qaPanel .qaHead{display:flex;justify-content:space-between;align-items:center;color:#7cf;font-size:14px;position:sticky;top:0;background:#050002;padding:4px 0}#qaPanel h4{margin:8px 0 3px;color:#ffcc33;font-size:12px}#qaPanel .qaRow{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:3px 0}#qaPanel button{background:#1d2a33;color:#fff;border:1px solid #4a7a99;border-radius:6px;padding:5px 8px;font:inherit;cursor:pointer}#qaPanel select,#qaPanel input{background:#111;color:#fff;border:1px solid #555;border-radius:4px;padding:3px;font:inherit}#qaPanel .qaMsg{color:#33ff77;font-size:11px}#qaBtn{position:fixed;right:6px;bottom:6px;z-index:60;background:#0b2230;color:#7cf;border:1px solid #4a7a99;border-radius:8px;font:700 11px Barlow,sans-serif;padding:5px 8px;opacity:.85}'; document.head.appendChild(st);
-  const b = document.createElement('button'); b.id = 'qaBtn'; b.textContent = '🧪 QA'; b.onclick = () => { A.init(); QA.open(); }; document.body.appendChild(b);
-  setInterval(() => { b.style.display = (G.state === 'menu' || G.state === 'paused') && !($('qaPanel') && !$('qaPanel').classList.contains('hidden')) ? '' : 'none'; }, 400);
-  addEventListener('keydown', e => { if (e.key === 'F8') { e.preventDefault(); const p = $('qaPanel'); if (p && !p.classList.contains('hidden')) QA.close(); else QA.open(); } }); })();
-/*</QA>*/
+
 </script>
 </body>
 </html>
