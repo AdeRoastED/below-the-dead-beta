@@ -27,6 +27,9 @@ button{font-family:inherit}
 body.portrait #rotate{display:flex}
 
 .overlay{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow-y:auto;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left));background:radial-gradient(circle at center,rgba(40,5,10,.7) 0%,rgba(5,0,2,.94) 100%)}
+#completeScreen h1{font-size:clamp(1.3rem,8vh,2.6rem);margin:0}
+#completeScreen:not(.more) #cLines>:not(.stars):not(.keep),#completeScreen:not(.more) #cNote,#completeScreen:not(.more) #goRow{display:none!important}
+#moreBtn{font-size:.75rem;padding:5px 14px;margin:2px 0 4px;flex:none}
 .overlay.solid{background:radial-gradient(circle at center,rgba(40,5,10,.96) 0%,rgba(5,0,2,.99) 100%)}
 h1{font-family:Creepster,'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:clamp(1.8rem,9vh,4.2rem);letter-spacing:4px;color:#ff0033;text-shadow:0 0 25px #f00,0 0 50px #800,4px 4px 0 #000;text-transform:uppercase;text-align:center;line-height:1}
 .sub{font-size:clamp(.75rem,3vh,1.1rem);color:#ff8800;letter-spacing:3px;margin:6px 0 clamp(6px,3vh,18px);text-transform:uppercase;text-align:center}
@@ -618,7 +621,7 @@ html.bigtext .kmm p{font-size:max(10px,clamp(.56rem,2.6vh,.72rem))!important}
 
 <script>
 'use strict';
-const VERSION = 'v70.6'; // bump together with sw.js
+const VERSION = 'v70.7'; // bump together with sw.js
 /* BUILDS (v69): ONE source for every build. tools/build_dist.py writes BUILD = 'qa' or 'player' and, for the player build,
    physically deletes every block between the QA markers (JS: /*<QA>*\/ … /*<\/QA>*\/, HTML: ).
    'dev' (this source file) behaves like QA but keeps the normal player save, so a dev copy can open existing saves. */
@@ -1201,8 +1204,10 @@ const pointInBox = (x, y, o) => x > o.x && x < o.x + o.w && y > o.y && y < o.y +
 /* ---------- 6. SIMULATION ---------- */
 function addShake(v) { if (Cfg.shake) G.shake = Math.max(G.shake, v); if (v >= 14 && G.state === 'play') vibrate(Math.min(90, v * 3)); } // big hits (boss slams, blasts) also buzz the phone
 const cleanOn = () => !!Cfg.clean && G.state === 'play' && !G.tutor; // v61: CLEAN SCREEN hides floating texts, quips, hints, combo and banners while you play
-function addText(txt, x, y, color = '#fff', size = 16, life = 45) { if (cleanOn()) return; texts.push({ txt, x, y, color, size, life, max: life, vy: -1.2 }); }
-function part(o) { if (parts.length < (Cfg.hq && !G.lite && !Cfg.lite ? 650 : 280) * (enemies.length > 34 ? 0.55 : 1)) parts.push(Object.assign({ vx: 0, vy: 0, z: 0, vz: 0, g: 0.35, life: 40, size: 3, color: '#800', kind: 'blood', rot: 0, vr: 0 }, o, { max: o.life || 40 })); }
+/* v70.7: a big crowd in Fast mode drops some of the extra effects (never a zombie, never a hit) */
+const crowded = () => !Cfg.hq && enemies.length > 24;
+function addText(txt, x, y, color = '#fff', size = 16, life = 45) { if (cleanOn()) return; if (crowded() && /^\d+$/.test(txt)) return; texts.push({ txt, x, y, color, size, life, max: life, vy: -1.2 }); }
+function part(o) { if (parts.length < (Cfg.hq && !G.lite && !Cfg.lite ? 650 : 280) * (crowded() ? 0.4 : enemies.length > 34 ? 0.55 : 1)) parts.push(Object.assign({ vx: 0, vy: 0, z: 0, vz: 0, g: 0.35, life: 40, size: 3, color: '#800', kind: 'blood', rot: 0, vr: 0 }, o, { max: o.life || 40 })); }
 function lightFlash(x, y, r, life, col) { flashes.push({ x, y, r, life, max: life, col }); }
 function bloodBurst(x, y, ang, n, z = 22) {
   for (let i = 0; i < n; i++) { const a = ang + rand(-0.8, 0.8), s = rand(1, 4.5); part({ x, y, z, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.8, vz: rand(1, 5), life: 60, size: rand(1.6, 3.4), color: Cfg.gore ? (Math.random() < 0.22 ? '#4d6e36' : '#9a0000') : '#888' }); }
@@ -2002,9 +2007,9 @@ function killEnemy(z) {
   if (r < (0.06 + (G.assist || 0) * 0.03) * (diffOn() ? DF().heal : 1)) pickups.push({ type: 'heal', x: z.x, y: z.y, z: 20, vz: 5, vx: 0, vy: 0, t: 0 });
   else if (r < 0.1) pickups.push({ type: 'charge', x: z.x, y: z.y, z: 20, vz: 5, vx: 0, vy: 0, t: 0 });
   gibs(z.x, z.y, z.type === 'armored' ? 10 : 7, z.d.look ? z.d.look.skin : '#999');
-  if (z.d.look || SPR[z.type]) { corpses.push({ x: z.x, y: z.y, face: z.face, look: z.look || z.d.look, d: z.robo !== undefined && sprOK('robodog') ? { s: 1 } : z.d, type: z.robo !== undefined && sprOK('robodog') ? 'robodog' : z.type, t: 0, life: Cfg.hq ? 420 : 200, fly: z.lastAoe && z.type !== 'bloater' ? { vx: Math.cos(z.lastAng) * rand(4, 7), vy: Math.sin(z.lastAng) * rand(2, 4), vz: rand(6, 9), h: 0, r: 0, vr: (Math.random() < 0.5 ? -1 : 1) * rand(0.15, 0.3) } : null }); if (corpses.length > (Cfg.hq ? 22 : 10)) corpses.shift(); }
+  if (z.d.look || SPR[z.type]) { corpses.push({ x: z.x, y: z.y, face: z.face, look: z.look || z.d.look, d: z.robo !== undefined && sprOK('robodog') ? { s: 1 } : z.d, type: z.robo !== undefined && sprOK('robodog') ? 'robodog' : z.type, t: 0, life: Cfg.hq ? 420 : 200, fly: z.lastAoe && z.type !== 'bloater' ? { vx: Math.cos(z.lastAng) * rand(4, 7), vy: Math.sin(z.lastAng) * rand(2, 4), vz: rand(6, 9), h: 0, r: 0, vr: (Math.random() < 0.5 ? -1 : 1) * rand(0.15, 0.3) } : null }); while (corpses.length > (Cfg.hq ? 22 : crowded() ? 5 : 10)) corpses.shift(); }
   if (Cfg.gore) decals.push({ x: z.x + rand(-6, 6), y: z.y + rand(-4, 4), r: rand(12, 22), c: Math.random() < 0.3 ? 'rgba(60,90,40,.65)' : 'rgba(110,0,0,.65)' });
-  if (decals.length > 90) decals.shift();
+  while (decals.length > (crowded() ? 35 : 90)) decals.shift();
   SFX.kill();
   if (cUp && G.combo > 1 && G.combo % 5 === 0) addText(G.combo + 'x CARNAGE!', z.x, z.y - 60, '#ffcc00', 20, 55);
   if (z.type === 'dog') sparks(z.x, z.y, 14);
@@ -3160,7 +3165,7 @@ function drawEnemy(z) {
     drawHuman(o);
   }
   ctx.restore();
-  if (z.burn > 0) { ctx.globalCompositeOperation = 'lighter'; glow(z.x, z.y - 24, 34, 'rgba(255,110,0,0.35)'); ctx.globalCompositeOperation = 'source-over'; }
+  if (z.burn > 0 && !crowded()) { ctx.globalCompositeOperation = 'lighter'; glow(z.x, z.y - 24, 34, 'rgba(255,110,0,0.35)'); ctx.globalCompositeOperation = 'source-over'; }
 }
 function drawAlly(a) {
   ctx.save(); ctx.globalAlpha = 0.75 + Math.sin(G.time * 0.3) * 0.1;
@@ -6400,7 +6405,15 @@ function showResults(title, color, sub, lines, note) {
   $('cBaseBtn').classList.toggle('hidden', !menuOn('baseBtn')); // v45: always next to NEXT / MENU once the Hideout is unlocked
   $('completeSub').textContent = sub; $('cLines').innerHTML = lines; $('cNote').innerHTML = note || '';
   goToRow();
-  showOnly('completeScreen'); SFX.heal();
+  shortResults();
+  showOnly('completeScreen'); sc.scrollTop = 0; SFX.heal();
+}
+/* v70.7: short results. Stars, kills, blood and the buttons show; everything else waits behind DETAILS */
+function shortResults() {
+  const sc = $('completeScreen'); sc.classList.remove('more');
+  for (const d of $('cLines').querySelectorAll(':scope > .statline')) if (/^(Zombies slain|Blood|Score)/.test(d.textContent.trim())) d.classList.add('keep');
+  let b = $('moreBtn'); if (!b) { b = document.createElement('button'); b.id = 'moreBtn'; b.className = 'btn sec'; $('cLines').parentNode.after(b); b.onclick = () => { SFX.click(); b.textContent = sc.classList.toggle('more') ? 'LESS ▲' : 'DETAILS ▼'; }; }
+  b.textContent = 'DETAILS ▼';
 }
 /* v34: GO TO buttons on the results screen when something levelled up or can be upgraded */
 function goToRow() {
