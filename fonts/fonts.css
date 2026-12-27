@@ -1,0 +1,8 @@
+/* Local copies of the 4 fonts the game uses (same files Google Fonts serves). Licences: see the *.txt files in this folder.
+   Barlow, Bebas Neue, Creepster: SIL Open Font Licence 1.1 · Special Elite: Apache License 2.0 */
+@font-face{font-family:'Barlow';font-style:normal;font-weight:400;font-display:swap;src:url('Barlow-Regular.ttf') format('truetype')}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:600;font-display:swap;src:url('Barlow-SemiBold.ttf') format('truetype')}
+@font-face{font-family:'Barlow';font-style:normal;font-weight:700;font-display:swap;src:url('Barlow-Bold.ttf') format('truetype')}
+@font-face{font-family:'Bebas Neue';font-style:normal;font-weight:400;font-display:swap;src:url('BebasNeue-Regular.ttf') format('truetype')}
+@font-face{font-family:'Creepster';font-style:normal;font-weight:400;font-display:swap;src:url('Creepster-Regular.ttf') format('truetype')}
+@font-face{font-family:'Special Elite';font-style:normal;font-weight:400;font-display:swap;src:url('SpecialElite-Regular.ttf') format('truetype')}
