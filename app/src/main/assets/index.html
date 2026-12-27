@@ -621,7 +621,7 @@ html.bigtext .kmm p{font-size:max(10px,clamp(.56rem,2.6vh,.72rem))!important}
 
 <script>
 'use strict';
-const VERSION = 'v70.7'; // bump together with sw.js
+const VERSION = 'v70.8'; // bump together with sw.js
 /* BUILDS (v69): ONE source for every build. tools/build_dist.py writes BUILD = 'qa' or 'player' and, for the player build,
    physically deletes every block between the QA markers (JS: /*<QA>*\/ … /*<\/QA>*\/, HTML: ).
    'dev' (this source file) behaves like QA but keeps the normal player save, so a dev copy can open existing saves. */
@@ -1187,6 +1187,7 @@ function pushOut(e, solidOnly) {
   let hitAny = false; e.hitObs = null;
   for (const o of obstacles) {
     if (o.broken) continue;
+    if (o.type === 'barricade' && (e === player || e === buddy)) continue; // v70.8: heroes hop over their own walls, so nobody gets locked out or wedged
     if (o.x > e.x + e.r + 4 || o.x + o.w < e.x - e.r - 4 || o.y > e.y + e.r + 4 || o.y + o.d < e.y - e.r - 4) continue;
     const cx = clamp(e.x, o.x, o.x + o.w), cy = clamp(e.y, o.y, o.y + o.d), dx = e.x - cx, dy = e.y - cy, d2 = dx * dx + dy * dy;
     if (d2 >= e.r * e.r) continue;
